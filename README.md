@@ -30,6 +30,8 @@ Two red repair switches can be found around the island. Activating one with **F*
 
 Multiple mysterious shadow figures approach from varied directions. Their speeds, sway, and pursuit angles change unpredictably, making each encounter difficult to anticipate.
 
+Later figures approach faster, and all shadow movement accelerates gradually as the survival timer progresses.
+
 The first level cannot be completed until a repair switch has restored the lighthouse power system. After repair, players must keep the beam active for the full 90-second timer.
 
 The environment includes heavy rain, strong wind streaks, random lightning flashes, and animated ocean swell and chop.

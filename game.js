@@ -166,10 +166,10 @@
   function spawnShadowFigure(index) {
     if (shadowFigures[index]) return;
     const radius = Math.max(w, h) * .72;
-    const directions = [-Math.PI * .22, Math.PI * .78, Math.PI * .08, -Math.PI * .72];
+    const directions = [-Math.PI * .22, Math.PI * .78, Math.PI * .08, -Math.PI * .72, Math.PI * 1.25];
     const direction = directions[index % directions.length] + (Math.random() - .5) * .28;
-    const speedValues = [14, 23, 18, 27];
-    const pulseSpeeds = [1.2, 2.1, 1.55, 2.8];
+    const speedValues = [17, 29, 24, 34, 39];
+    const pulseSpeeds = [1.2, 2.1, 1.55, 2.8, 3.2];
     shadowFigures[index] = {
       x: lighthouse.x + Math.cos(direction) * radius,
       y: lighthouse.y + Math.sin(direction) * radius,
@@ -179,7 +179,8 @@
       health: 99,
       type: 'shadow',
       visible: false,
-      label: ['NORTHWEST', 'SOUTHEAST', 'NORTH', 'WEST'][index % 4],
+      label: ['NORTHWEST', 'SOUTHEAST', 'NORTH', 'WEST', 'EAST'][index % 5],
+      difficulty: index >= 2 ? 'FAST' : 'ADVANCED',
       swayAmount: 12 + Math.random() * 18,
       swaySpeed: pulseSpeeds[index % pulseSpeeds.length],
       directionChange: 1.5 + Math.random() * 3,
@@ -321,6 +322,7 @@
       if (elapsed > 18) spawnShadowFigure(1);
       if (elapsed > 28) spawnShadowFigure(2);
       if (elapsed > 38) spawnShadowFigure(3);
+      if (elapsed > 52) spawnShadowFigure(4);
     }
 
     pickups.forEach(p => p.phase += dt);
@@ -371,6 +373,8 @@
     shadowFigures.forEach((shadowFigure, index) => {
       if (!shadowFigure) return;
       shadowFigure.phase += dt;
+      const survivalPressure = 1 + Math.min(.55, elapsed / 180);
+      const movingSpeed = shadowFigure.speed * survivalPressure;
       shadowFigure.nextDirectionChange -= dt;
       if (shadowFigure.nextDirectionChange <= 0) {
         shadowFigure.directionChange = (Math.random() - .5) * 1.5;
@@ -380,8 +384,8 @@
         + shadowFigure.directionChange
         + Math.sin(shadowFigure.phase * shadowFigure.swaySpeed) * .16;
       const sway = Math.sin(shadowFigure.phase * shadowFigure.swaySpeed) * shadowFigure.swayAmount;
-      shadowFigure.x += (Math.cos(angle) * shadowFigure.speed + -Math.sin(angle) * sway * .12) * dt;
-      shadowFigure.y += (Math.sin(angle) * shadowFigure.speed + Math.cos(angle) * sway * .12) * dt;
+      shadowFigure.x += (Math.cos(angle) * movingSpeed + -Math.sin(angle) * sway * .12) * dt;
+      shadowFigure.y += (Math.sin(angle) * movingSpeed + Math.cos(angle) * sway * .12) * dt;
       shadowFigure.visible = distance(shadowFigure, player) < 520;
 
       if (flashlight) {
@@ -401,7 +405,7 @@
       if (distance(shadowFigure, lighthouse) < 48) {
         health = Math.max(0, health - dt * (index === 0 ? 5 : 7));
         updateHud();
-        showMessage(`${shadowFigure.label} SHADOW REACHES THE LIGHT`, .8);
+        showMessage(`${shadowFigure.difficulty} SHADOW REACHES THE LIGHT`, .8);
         if (health <= 0) end(false);
       }
     });
