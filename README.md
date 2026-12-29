@@ -28,6 +28,8 @@ Random power interruptions temporarily dim the lighthouse beam and pause surviva
 
 Two red repair switches can be found around the island. Activating one with **F** restores power immediately during an outage.
 
+Marked emergency switches provide a short temporary beam-power boost during critical situations.
+
 Multiple mysterious shadow figures approach from varied directions. Their speeds, sway, and pursuit angles change unpredictably, making each encounter difficult to anticipate.
 
 Later figures approach faster, and all shadow movement accelerates gradually as the survival timer progresses.

@@ -35,6 +35,10 @@
     { x: -220, y: -35, radius: 42, repaired: false },
     { x: 245, y: 95, radius: 42, repaired: false }
   ];
+  const emergencySwitches = [
+    { x: 165, y: -190, radius: 44, activated: false, cooldown: 0 },
+    { x: -180, y: 190, radius: 44, activated: false, cooldown: 0 }
+  ];
   let rechargeActive = false;
   let switchState = false;
   let beamKeyboardAngle = 0;
@@ -44,6 +48,7 @@
   let repairCompleted = false;
   const FIRST_LEVEL_DURATION = 90;
   let powerInterruption = { active: false, remaining: 0, nextAt: 24 };
+  let emergencyPowerRemaining = 0;
   let camera = { x: 0, y: 0 };
   let spawnTimer = 0, nextPickupId = 0;
   let worldSeed = 1;
@@ -92,6 +97,8 @@
     beamSurvivalTime = 0;
     repairCompleted = false;
     powerInterruption = { active: false, remaining: 0, nextAt: 24 + Math.random() * 18 };
+    emergencyPowerRemaining = 0;
+    emergencySwitches.forEach(item => { item.activated = false; item.cooldown = 0; });
     storm = { flash: 0, nextFlash: 7 + Math.random() * 9, rainSeed: Math.random() * 1000 };
     repairSwitches.forEach(repair => repair.repaired = false);
     const spots = [
@@ -219,6 +226,11 @@
     repairSwitches.forEach(repair => {
       if (repair.repaired) repair.repaired = Math.max(0, repair.repaired - dt);
     });
+    emergencySwitches.forEach(item => {
+      item.cooldown = Math.max(0, item.cooldown - dt);
+      if (item.activated) item.activated = Math.max(0, item.activated - dt);
+    });
+    emergencyPowerRemaining = Math.max(0, emergencyPowerRemaining - dt);
     if (messageTimer > 0) {
       messageTimer -= dt;
       if (messageTimer <= 0) messageEl.classList.remove('show');
@@ -263,7 +275,8 @@
     }
     if (beamCharge <= 0) beamOverheated = true;
     if (beamCharge >= 35) beamOverheated = false;
-    const flashlight = beamRequested && beamCharge > 0 && !beamOverheated;
+    const emergencyActive = emergencyPowerRemaining > 0;
+    const flashlight = beamRequested && (beamCharge > 0 || emergencyActive) && !beamOverheated;
     if (flashlight) beamCharge = Math.max(0, beamCharge - dt * 7);
     else beamCharge = Math.min(100, beamCharge + dt * (beamOverheated ? 5 : 2));
     if (beamOverheated && beamRequested && messageTimer <= 0) showMessage('BEAM COOLING — RELEASE THE LIGHT', .45);
@@ -281,6 +294,27 @@
     } else if (keys.f && interactionCooldown <= 0 && distance(player, rechargeStation) < rechargeStation.radius) {
       interactionCooldown = .45;
       activateRechargeStation();
+    } else if (keys.f && interactionCooldown <= 0) {
+      const emergency = emergencySwitches.find(item => distance(player, item) < item.radius && item.cooldown <= 0);
+      if (emergency) {
+        interactionCooldown = .45;
+        emergency.activated = 6;
+        emergency.cooldown = 18;
+        emergencyPowerRemaining = 6;
+        beamCharge = Math.max(beamCharge, 35);
+        beamOverheated = false;
+        showMessage('EMERGENCY POWER — BEAM BOOST ACTIVE FOR 6s');
+        for (let i = 0; i < 30; i++) {
+          const angle = (i / 30) * Math.PI * 2;
+          particles.push({
+            x: emergency.x, y: emergency.y,
+            vx: Math.cos(angle) * 85,
+            vy: Math.sin(angle) * 85,
+            life: 1,
+            color: '#ffcf73'
+          });
+        }
+      }
     } else if (keys.f && interactionCooldown <= 0) {
       const repair = repairSwitches.find(item => distance(player, item) < item.radius);
       if (repair) {
@@ -864,8 +898,30 @@
       ctx.restore();
     });
 
+    emergencySwitches.forEach(emergency => {
+      const emergencyScreen = worldToScreen(emergency.x, emergency.y);
+      ctx.save();
+      ctx.translate(emergencyScreen.x, emergencyScreen.y);
+      const active = emergency.activated > 0;
+      const ready = emergency.cooldown <= 0;
+      ctx.strokeStyle = active ? '#ffcf73' : ready ? '#bd3d35' : '#46515a';
+      ctx.fillStyle = active ? 'rgba(255,207,115,.28)' : 'rgba(189,61,53,.12)';
+      ctx.lineWidth = 2;
+      ctx.shadowColor = active ? '#ffcf73' : '#bd3d35';
+      ctx.shadowBlur = active ? 22 : 7;
+      ctx.beginPath();
+      ctx.rect(-22, -22, 44, 44);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = active ? '#ffcf73' : ready ? '#bd3d35' : '#46515a';
+      ctx.fillRect(-9, -9, 18, 18);
+      ctx.restore();
+    });
+
     const beamAngle = time * .00028;
-    const interruptionMultiplier = powerInterruption.active ? .32 : 1;
+    const interruptionMultiplier = powerInterruption.active
+      ? (emergencyPowerRemaining > 0 ? .82 : .32)
+      : 1;
     const beamStrength = (switchState ? 1 : .18) * interruptionMultiplier;
     const beamOriginX = p.x;
     const beamOriginY = p.y - 82;
