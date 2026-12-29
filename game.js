@@ -57,6 +57,13 @@
   let storm = { flash: 0, nextFlash: 7, rainSeed: 0 };
   let combinedThreatLevel = 0;
   let hazardsActive = true;
+  const controlSwitches = [
+    { x: 110, y: -145, radius: 38, label: 'A', active: false },
+    { x: -135, y: -120, radius: 38, label: 'B', active: false },
+    { x: 195, y: 155, radius: 38, label: 'C', active: false }
+  ];
+  let controlSequence = [];
+  const requiredControlSequence = ['A', 'C', 'B'];
   let levelConfig = {
     easy: { spawnDelay: 6.2, enemySpeed: .78, damage: 12 },
     normal: { spawnDelay: 5.2, enemySpeed: 1, damage: 16 },
@@ -105,6 +112,8 @@
     storm = { flash: 0, nextFlash: 7 + Math.random() * 9, rainSeed: Math.random() * 1000 };
     combinedThreatLevel = 0;
     hazardsActive = true;
+    controlSequence = [];
+    controlSwitches.forEach(item => item.active = false);
     repairSwitches.forEach(repair => repair.repaired = false);
     const spots = [
       { x: -360, y: -210 }, { x: 330, y: -250 }, { x: 390, y: 260 },
@@ -153,7 +162,9 @@
     lightFill.style.background = beamOverheated ? '#bd3d35' : '';
     fuelCount.textContent = `${fuel} / 3 FUEL CELLS`;
     fuelIcons.forEach((el, i) => el.classList.toggle('filled', i < fuel));
-    objective.textContent = powerInterruption.active
+    objective.textContent = controlSequence.length < requiredControlSequence.length
+      ? `CONTROL SEQUENCE ${controlSequence.length + 1}/3 — NEXT: ${requiredControlSequence[controlSequence.length]}`
+      : powerInterruption.active
       ? `REPAIR REQUIRED — ${Math.max(0, Math.ceil(powerInterruption.remaining))}s`
       : switchState
       ? `${repairCompleted ? 'POWER STABLE' : 'REPAIR REQUIRED'} · STORM ${Math.max(0, Math.ceil(STORM_CHALLENGE_DURATION - beamSurvivalTime))}s`
@@ -294,7 +305,9 @@
     else beamCharge = Math.min(100, beamCharge + dt * (beamOverheated ? 5 : 2));
     if (beamOverheated && beamRequested && messageTimer <= 0) showMessage('BEAM COOLING — RELEASE THE LIGHT', .45);
 
-    const lighthousePowerStable = switchState && !powerInterruption.active && repairCompleted && beamCharge > 0;
+    const controlSequenceComplete = controlSequence.length === requiredControlSequence.length;
+    const lighthousePowerStable = switchState && !powerInterruption.active && repairCompleted
+      && controlSequenceComplete && beamCharge > 0;
     if (hazardsActive && lighthousePowerStable && flashlight) {
       beamSurvivalTime += dt;
       if (beamSurvivalTime >= STORM_CHALLENGE_DURATION) end(true);
@@ -308,6 +321,12 @@
     } else if (keys.f && interactionCooldown <= 0 && distance(player, rechargeStation) < rechargeStation.radius) {
       interactionCooldown = .45;
       activateRechargeStation();
+    } else if (keys.f && interactionCooldown <= 0) {
+      const control = controlSwitches.find(item => distance(player, item) < item.radius);
+      if (control) {
+        interactionCooldown = .45;
+        activateControlSwitch(control);
+      }
     } else if (keys.f && interactionCooldown <= 0) {
       const emergency = emergencySwitches.find(item => distance(player, item) < item.radius && item.cooldown <= 0);
       if (emergency) {
@@ -496,6 +515,21 @@
         life: .9,
         color: '#67d7dc'
       });
+    }
+
+    function activateControlSwitch(control) {
+      const expected = requiredControlSequence[controlSequence.length];
+      if (control.label === expected) {
+        control.active = true;
+        controlSequence.push(control.label);
+        showMessage(controlSequence.length === 3
+          ? 'CONTROL SEQUENCE COMPLETE — FINAL SYSTEMS ONLINE'
+          : `CONTROL ${control.label} ACCEPTED — NEXT ${requiredControlSequence[controlSequence.length]}`);
+      } else {
+        controlSequence = [];
+        controlSwitches.forEach(item => item.active = false);
+        showMessage(`SEQUENCE RESET — BEGIN WITH ${requiredControlSequence[0]}`);
+      }
     }
   }
 
@@ -915,6 +949,27 @@
       ctx.stroke();
       ctx.fillStyle = active ? '#67d7dc' : '#752f2b';
       ctx.fillRect(-7, -12, 14, 24);
+      ctx.restore();
+    });
+
+    controlSwitches.forEach(control => {
+      const controlScreen = worldToScreen(control.x, control.y);
+      ctx.save();
+      ctx.translate(controlScreen.x, controlScreen.y);
+      ctx.strokeStyle = control.active ? '#67d7dc' : '#d5aa55';
+      ctx.fillStyle = control.active ? 'rgba(103,215,220,.22)' : 'rgba(213,170,85,.12)';
+      ctx.lineWidth = 2;
+      ctx.shadowColor = control.active ? '#67d7dc' : '#d5aa55';
+      ctx.shadowBlur = control.active ? 18 : 8;
+      ctx.beginPath();
+      ctx.rect(-26, -26, 52, 52);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = control.active ? '#67d7dc' : '#d5aa55';
+      ctx.font = '700 18px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(control.label, 0, 1);
       ctx.restore();
     });
 
