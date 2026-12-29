@@ -38,6 +38,7 @@
   let beamOverheated = false;
   let beamSurvivalTime = 0;
   const FIRST_LEVEL_DURATION = 90;
+  let powerInterruption = { active: false, remaining: 0, nextAt: 24 };
   let camera = { x: 0, y: 0 };
   let spawnTimer = 0, nextPickupId = 0;
   let worldSeed = 1;
@@ -83,6 +84,7 @@
     interactionCooldown = 0;
     beamOverheated = false;
     beamSurvivalTime = 0;
+    powerInterruption = { active: false, remaining: 0, nextAt: 24 + Math.random() * 18 };
     const spots = [
       { x: -360, y: -210 }, { x: 330, y: -250 }, { x: 390, y: 260 },
       { x: -250, y: 330 }
@@ -130,7 +132,9 @@
     lightFill.style.background = beamOverheated ? '#bd3d35' : '';
     fuelCount.textContent = `${fuel} / 3 FUEL CELLS`;
     fuelIcons.forEach((el, i) => el.classList.toggle('filled', i < fuel));
-    objective.textContent = switchState
+    objective.textContent = powerInterruption.active
+      ? `POWER INTERRUPTION — ${Math.max(0, Math.ceil(powerInterruption.remaining))}s`
+      : switchState
       ? `ROTATE + RECHARGE — ${Math.max(0, Math.ceil(FIRST_LEVEL_DURATION - beamSurvivalTime))}s`
       : 'ACTIVATE THE LIGHTHOUSE SWITCH';
   }
@@ -171,6 +175,19 @@
     elapsed += dt;
     player.invincible = Math.max(0, player.invincible - dt);
     interactionCooldown = Math.max(0, interactionCooldown - dt);
+    if (switchState && elapsed >= powerInterruption.nextAt && !powerInterruption.active) {
+      powerInterruption.active = true;
+      powerInterruption.remaining = 4 + Math.random() * 3;
+      powerInterruption.nextAt = elapsed + 22 + Math.random() * 25;
+      showMessage('POWER INTERRUPTION — LIGHTHOUSE DIMMING', 2.4);
+    }
+    if (powerInterruption.active) {
+      powerInterruption.remaining -= dt;
+      if (powerInterruption.remaining <= 0) {
+        powerInterruption.active = false;
+        showMessage('POWER RESTORED — BEAM STABILIZED', 2);
+      }
+    }
     if (messageTimer > 0) {
       messageTimer -= dt;
       if (messageTimer <= 0) messageEl.classList.remove('show');
@@ -220,7 +237,7 @@
     else beamCharge = Math.min(100, beamCharge + dt * (beamOverheated ? 5 : 2));
     if (beamOverheated && beamRequested && messageTimer <= 0) showMessage('BEAM COOLING — RELEASE THE LIGHT', .45);
 
-    if (switchState && flashlight) {
+    if (switchState && flashlight && !powerInterruption.active) {
       beamSurvivalTime += dt;
       if (beamSurvivalTime >= FIRST_LEVEL_DURATION) end(true);
     }
@@ -672,8 +689,8 @@
     ctx.fillStyle = '#10171c';
     ctx.fillRect(-9, -42, 18, 38);
     ctx.fillStyle = switchState ? '#e7a83f' : '#8a3c35';
-    ctx.shadowColor = switchState ? '#e7a83f' : 'transparent';
-    ctx.shadowBlur = switchState ? 14 : 0;
+    ctx.shadowColor = switchState && !powerInterruption.active ? '#e7a83f' : 'transparent';
+    ctx.shadowBlur = switchState && !powerInterruption.active ? 14 : 0;
     ctx.fillRect(-16, -66, 32, 7);
     ctx.shadowBlur = 0;
     ctx.restore();
@@ -709,7 +726,8 @@
     ctx.restore();
 
     const beamAngle = time * .00028;
-    const beamStrength = switchState ? 1 : .18;
+    const interruptionMultiplier = powerInterruption.active ? .32 : 1;
+    const beamStrength = (switchState ? 1 : .18) * interruptionMultiplier;
     const beamOriginX = p.x;
     const beamOriginY = p.y - 82;
 

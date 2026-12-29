@@ -24,6 +24,8 @@ The lighthouse area is periodically crossed by thick, slowly moving fog. The fog
 
 An interactive cyan recharge station near the lighthouse restores beacon energy instantly when activated with **F**. Rotate the beam toward both approaching shadow figures, keep the beam active, recharge before energy depletion, and protect the lighthouse for 90 active survival seconds.
 
+Random power interruptions temporarily dim the lighthouse beam and pause survival-time progress until power is restored.
+
 Two mysterious shadow figures approach from opposite directions: one moves slowly from the northwest, while the faster one emerges later from the southeast.
 
 A single slow-moving mysterious shadow figure emerges after the first watch and approaches the lighthouse. Its presence is revealed only at close range, and it drains the keeper's health if it reaches the beacon.
