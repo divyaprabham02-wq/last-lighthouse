@@ -496,13 +496,13 @@
 
   function drawOcean(time) {
     const ocean = ctx.createLinearGradient(0, 0, 0, h);
-    ocean.addColorStop(0, '#07111a');
-    ocean.addColorStop(.55, combinedThreatLevel > .5 ? '#071924' : '#0b1d28');
-    ocean.addColorStop(1, '#061016');
+    ocean.addColorStop(0, '#02050a');
+    ocean.addColorStop(.55, combinedThreatLevel > .5 ? '#031016' : '#061219');
+    ocean.addColorStop(1, '#010407');
     ctx.fillStyle = ocean;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = 'rgba(129,163,172,.12)';
+    ctx.strokeStyle = 'rgba(92,128,139,.09)';
     ctx.lineWidth = 1;
     const t = time * .00035;
     for (let row = 0; row < 18; row++) {
@@ -518,7 +518,7 @@
       ctx.stroke();
     }
 
-    ctx.strokeStyle = 'rgba(176,203,209,.12)';
+    ctx.strokeStyle = 'rgba(133,163,170,.08)';
     ctx.lineWidth = 2;
     for (let i = 0; i < 10; i++) {
       const y = h * .18 + i * h * .082;
@@ -543,18 +543,18 @@
   function drawAtmosphericScene(time) {
     const t = time * 0.001;
     const sky = ctx.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#03060b');
-    sky.addColorStop(.44, '#111923');
-    sky.addColorStop(.68, '#17242c');
-    sky.addColorStop(1, '#05090d');
+    sky.addColorStop(0, '#010205');
+    sky.addColorStop(.44, '#060c12');
+    sky.addColorStop(.68, '#0b141a');
+    sky.addColorStop(1, '#020406');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
 
     const moonX = w * .78;
     const moonY = h * .18;
     const moonGlow = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, h * .22);
-    moonGlow.addColorStop(0, 'rgba(218,226,222,.22)');
-    moonGlow.addColorStop(.35, 'rgba(147,168,173,.07)');
+    moonGlow.addColorStop(0, 'rgba(218,226,222,.12)');
+    moonGlow.addColorStop(.35, 'rgba(147,168,173,.035)');
     moonGlow.addColorStop(1, 'rgba(147,168,173,0)');
     ctx.fillStyle = moonGlow;
     ctx.fillRect(0, 0, w, h);
@@ -574,13 +574,13 @@
 
     const horizon = h * .57;
     const ocean = ctx.createLinearGradient(0, horizon, 0, h);
-    ocean.addColorStop(0, '#101c24');
-    ocean.addColorStop(.35, '#071119');
-    ocean.addColorStop(1, '#03070b');
+    ocean.addColorStop(0, '#071018');
+    ocean.addColorStop(.35, '#030a10');
+    ocean.addColorStop(1, '#010306');
     ctx.fillStyle = ocean;
     ctx.fillRect(0, horizon, w, h - horizon);
 
-    ctx.strokeStyle = 'rgba(105,131,139,.19)';
+    ctx.strokeStyle = 'rgba(105,131,139,.12)';
     ctx.lineWidth = 1;
     for (let i = 0; i < 26; i++) {
       const y = horizon + i * i * .65 + 8;
@@ -736,7 +736,7 @@
       const t = time * .001;
       ctx.save();
       ctx.lineWidth = 1;
-      ctx.strokeStyle = `rgba(174,194,199,${.18 + combinedThreatLevel * .12})`;
+      ctx.strokeStyle = `rgba(196,211,214,${.26 + combinedThreatLevel * .18})`;
       for (let i = 0; i < 150; i++) {
         const seed = i * 91.73 + storm.rainSeed;
         const x = ((seed - t * 420) % (w + 160) + w + 160) % (w + 160) - 80;
@@ -748,7 +748,7 @@
         ctx.stroke();
       }
 
-      ctx.strokeStyle = 'rgba(211,224,226,.09)';
+      ctx.strokeStyle = 'rgba(211,224,226,.14)';
       ctx.lineWidth = 2;
       for (let i = 0; i < 26; i++) {
         const x = ((i * 83 - t * 95) % (w + 300) + w + 300) % (w + 300) - 150;
@@ -760,16 +760,18 @@
       }
 
       if (storm.flash > 0) {
-        ctx.fillStyle = `rgba(202,219,224,${storm.flash * .42})`;
+        ctx.fillStyle = `rgba(220,234,238,${storm.flash * .68})`;
         ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = `rgba(229,239,241,${storm.flash * .9})`;
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = `rgba(245,250,251,${storm.flash * 1.25})`;
+        ctx.lineWidth = 3;
         const lx = w * (.56 + Math.random() * .28);
         ctx.beginPath();
         ctx.moveTo(lx, 0);
         ctx.lineTo(lx - 34, h * .13);
         ctx.lineTo(lx + 8, h * .14);
         ctx.lineTo(lx - 52, h * .31);
+        ctx.lineTo(lx - 12, h * .32);
+        ctx.lineTo(lx - 84, h * .53);
         ctx.stroke();
       }
       ctx.restore();
@@ -781,8 +783,8 @@
     const t = time * .001;
     const lighthouseX = w / 2 + lighthouse.x - camera.x;
     const lighthouseY = h / 2 + lighthouse.y - camera.y;
-    const stormDensity = Math.min(.16, combinedThreatLevel * .16);
-    const density = (switchState ? .22 : .34) + stormDensity;
+    const stormDensity = Math.min(.24, combinedThreatLevel * .24);
+    const density = (switchState ? .28 : .42) + stormDensity;
 
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
@@ -792,16 +794,16 @@
       const y = h * (.28 + i * .075) + Math.sin(t * .32 + i * 1.7) * 26;
       const radius = Math.max(170, Math.min(w, h) * (.28 + i % 3 * .06));
       const fog = ctx.createRadialGradient(x, y, 10, x, y, radius);
-      fog.addColorStop(0, `rgba(174,190,193,${density})`);
-      fog.addColorStop(.38, `rgba(132,151,156,${density * .62})`);
-      fog.addColorStop(1, 'rgba(91,109,115,0)');
+      fog.addColorStop(0, `rgba(151,169,174,${density})`);
+      fog.addColorStop(.38, `rgba(108,128,134,${density * .68})`);
+      fog.addColorStop(1, 'rgba(62,79,85,0)');
       ctx.fillStyle = fog;
       ctx.fillRect(x - radius, y - radius * .55, radius * 2, radius * 1.1);
     }
 
     const localFog = ctx.createRadialGradient(lighthouseX, lighthouseY, 70, lighthouseX, lighthouseY, 390);
     localFog.addColorStop(0, 'rgba(102,123,128,.04)');
-    localFog.addColorStop(.55, `rgba(102,123,128,${density * .45})`);
+    localFog.addColorStop(.55, `rgba(83,105,111,${density * .55})`);
     localFog.addColorStop(1, 'rgba(102,123,128,0)');
     ctx.fillStyle = localFog;
     ctx.beginPath();
@@ -1235,13 +1237,13 @@
   }
 
   function drawVignette(time) {
-    const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.28,w/2,h/2,Math.max(w,h)*.72);
+    const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.16,w/2,h/2,Math.max(w,h)*.66);
     g.addColorStop(0,'rgba(5,8,13,0)');
-    g.addColorStop(.72,'rgba(5,8,13,.08)');
-    g.addColorStop(1,'rgba(0,0,0,.58)');
+    g.addColorStop(.58,'rgba(5,8,13,.18)');
+    g.addColorStop(1,'rgba(0,0,0,.82)');
     ctx.fillStyle=g;
     ctx.fillRect(0,0,w,h);
-    ctx.fillStyle=`rgba(110,130,137,${.018+Math.sin(time*.001)*.008})`;
+    ctx.fillStyle=`rgba(70,88,96,${.026+Math.sin(time*.001)*.012})`;
     ctx.fillRect(0,0,w,h);
   }
 

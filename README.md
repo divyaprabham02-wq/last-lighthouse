@@ -40,4 +40,6 @@ The environment includes heavy rain, strong wind streaks, random lightning flash
 
 Fog density, storm intensity, power-interruption duration, and shadow approach pressure escalate together as the survival timer advances.
 
+The environment uses a nearly black sky and ocean palette, heavy fog, hard lightning flashes, deep vignette, and reduced ambient contrast for maximum atmosphere.
+
 A single slow-moving mysterious shadow figure emerges after the first watch and approaches the lighthouse. Its presence is revealed only at close range, and it drains the keeper's health if it reaches the beacon.
