@@ -31,6 +31,10 @@
   let lighthouse = { x: 0, y: 0 };
   const switchObject = { x: 78, y: 112, radius: 48 };
   const rechargeStation = { x: -95, y: 145, radius: 52 };
+  const repairSwitches = [
+    { x: -220, y: -35, radius: 42, repaired: false },
+    { x: 245, y: 95, radius: 42, repaired: false }
+  ];
   let rechargeActive = false;
   let switchState = false;
   let beamKeyboardAngle = 0;
@@ -85,6 +89,7 @@
     beamOverheated = false;
     beamSurvivalTime = 0;
     powerInterruption = { active: false, remaining: 0, nextAt: 24 + Math.random() * 18 };
+    repairSwitches.forEach(repair => repair.repaired = false);
     const spots = [
       { x: -360, y: -210 }, { x: 330, y: -250 }, { x: 390, y: 260 },
       { x: -250, y: 330 }
@@ -188,6 +193,10 @@
         showMessage('POWER RESTORED — BEAM STABILIZED', 2);
       }
     }
+
+    repairSwitches.forEach(repair => {
+      if (repair.repaired) repair.repaired = Math.max(0, repair.repaired - dt);
+    });
     if (messageTimer > 0) {
       messageTimer -= dt;
       if (messageTimer <= 0) messageEl.classList.remove('show');
@@ -251,8 +260,27 @@
       interactionCooldown = .45;
       activateRechargeStation();
     } else if (keys.f && interactionCooldown <= 0) {
-      interactionCooldown = .45;
-      showMessage('NO SWITCH WITHIN REACH');
+      const repair = repairSwitches.find(item => distance(player, item) < item.radius);
+      if (repair) {
+        interactionCooldown = .45;
+        repair.repaired = 1.8;
+        powerInterruption.active = false;
+        powerInterruption.remaining = 0;
+        powerInterruption.nextAt = elapsed + 28 + Math.random() * 30;
+        showMessage('REPAIR SWITCH ENGAGED — POWER RESTORED');
+        for (let i = 0; i < 22; i++) {
+          particles.push({
+            x: repair.x, y: repair.y,
+            vx: (Math.random() - .5) * 90,
+            vy: (Math.random() - .5) * 90,
+            life: .85,
+            color: '#67d7dc'
+          });
+        }
+      } else {
+        interactionCooldown = .45;
+        showMessage('NO SWITCH WITHIN REACH');
+      }
     }
 
     const targetCameraX = player.x;
@@ -724,6 +752,25 @@
     ctx.fillStyle = '#091116';
     ctx.fillRect(-6, -10, 12, 20);
     ctx.restore();
+
+    repairSwitches.forEach(repair => {
+      const repairScreen = worldToScreen(repair.x, repair.y);
+      ctx.save();
+      ctx.translate(repairScreen.x, repairScreen.y);
+      const active = repair.repaired > 0;
+      ctx.strokeStyle = active ? '#67d7dc' : '#bd3d35';
+      ctx.fillStyle = active ? 'rgba(103,215,220,.22)' : 'rgba(189,61,53,.16)';
+      ctx.lineWidth = 2;
+      ctx.shadowColor = active ? '#67d7dc' : '#bd3d35';
+      ctx.shadowBlur = active ? 16 : 6;
+      ctx.beginPath();
+      ctx.arc(0, 0, 22 + Math.sin(time * .005) * 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = active ? '#67d7dc' : '#752f2b';
+      ctx.fillRect(-7, -12, 14, 24);
+      ctx.restore();
+    });
 
     const beamAngle = time * .00028;
     const interruptionMultiplier = powerInterruption.active ? .32 : 1;
