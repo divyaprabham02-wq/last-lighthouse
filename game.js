@@ -528,16 +528,99 @@
     ctx.fillRect(-5, -10, 10, 20);
     ctx.restore();
 
-    const beamAngle = time * .00018;
+    const beamAngle = time * .00028;
+    const beamStrength = switchState ? 1 : .18;
+    const beamOriginX = p.x;
+    const beamOriginY = p.y - 82;
+
     ctx.save();
-    ctx.translate(p.x, p.y - 82);
-    ctx.rotate(beamAngle);
-    const beam = ctx.createLinearGradient(0,0,520,0);
-    beam.addColorStop(0,'rgba(231,168,63,.18)');
-    beam.addColorStop(1,'rgba(231,168,63,0)');
-    ctx.fillStyle = beam;
-    ctx.beginPath(); ctx.moveTo(0,-18); ctx.lineTo(520,-95); ctx.lineTo(520,95); ctx.lineTo(0,18); ctx.closePath(); ctx.fill();
+    ctx.translate(beamOriginX, beamOriginY);
+    ctx.globalCompositeOperation = 'screen';
+    const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, 110);
+    halo.addColorStop(0, `rgba(255,226,157,${.42 * beamStrength})`);
+    halo.addColorStop(.18, `rgba(231,168,63,${.22 * beamStrength})`);
+    halo.addColorStop(1, 'rgba(231,168,63,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, 110, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
+
+    ctx.save();
+    ctx.translate(beamOriginX, beamOriginY);
+    ctx.rotate(beamAngle);
+    ctx.globalCompositeOperation = 'screen';
+    const beamWidth = 180;
+    const beamLength = Math.max(w, h) * .95;
+    const beam = ctx.createLinearGradient(0, 0, beamLength, 0);
+    beam.addColorStop(0, `rgba(255,232,177,${.32 * beamStrength})`);
+    beam.addColorStop(.16, `rgba(231,168,63,${.16 * beamStrength})`);
+    beam.addColorStop(.58, `rgba(204,154,72,${.075 * beamStrength})`);
+    beam.addColorStop(1, 'rgba(231,168,63,0)');
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(0, -beamWidth * .11);
+    ctx.bezierCurveTo(beamLength * .28, -beamWidth * .34, beamLength * .72, -beamWidth * .52, beamLength, -beamWidth * .72);
+    ctx.bezierCurveTo(beamLength * .76, beamWidth * .05, beamLength * .35, beamWidth * .28, 0, beamWidth * .11);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = `rgba(255,225,157,${.12 * beamStrength})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(beamLength, 0);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(beamOriginX, beamOriginY);
+    ctx.rotate(beamAngle);
+    ctx.globalCompositeOperation = 'screen';
+    ctx.filter = 'blur(16px)';
+    const bloom = ctx.createLinearGradient(0, 0, beamLength, 0);
+    bloom.addColorStop(0, `rgba(255,203,103,${.16 * beamStrength})`);
+    bloom.addColorStop(.5, `rgba(231,168,63,${.05 * beamStrength})`);
+    bloom.addColorStop(1, 'rgba(231,168,63,0)');
+    ctx.fillStyle = bloom;
+    ctx.beginPath();
+    ctx.moveTo(0, -beamWidth * .18);
+    ctx.lineTo(beamLength, -beamWidth * .8);
+    ctx.lineTo(beamLength, beamWidth * .8);
+    ctx.lineTo(0, beamWidth * .18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(beamOriginX, beamOriginY);
+    ctx.rotate(beamAngle);
+    ctx.globalCompositeOperation = 'screen';
+    const refraction = ctx.createLinearGradient(0, 0, beamLength * .7, 0);
+    refraction.addColorStop(0, `rgba(255,244,212,${.16 * beamStrength})`);
+    refraction.addColorStop(.6, `rgba(231,168,63,${.035 * beamStrength})`);
+    refraction.addColorStop(1, 'rgba(231,168,63,0)');
+    ctx.fillStyle = refraction;
+    ctx.beginPath();
+    ctx.moveTo(0, -3);
+    ctx.lineTo(beamLength * .7, -26);
+    ctx.lineTo(beamLength * .7, 26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(beamOriginX, beamOriginY);
+    ctx.rotate(beamAngle);
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = `rgba(255,236,185,${.52 * beamStrength})`;
+    ctx.shadowColor = '#ffdda0';
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.arc(0, 0, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
   }
 
   function drawPickups(time) {
