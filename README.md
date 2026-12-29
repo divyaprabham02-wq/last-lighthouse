@@ -18,6 +18,6 @@ Then visit `http://localhost:8000`.
 - **Mouse** — aim
 - **Hold left mouse button** — activate flashlight
 
-Recover three fuel cells while avoiding the creatures in the dark, then return to the lighthouse.
+Activate the lighthouse switch and maintain the beam for 90 seconds to complete the first level. Keep the beam energy charged by releasing it when necessary while surviving the approaching creatures.
 
 A single slow-moving mysterious shadow figure emerges after the first watch and approaches the lighthouse. Its presence is revealed only at close range, and it drains the keeper's health if it reaches the beacon.

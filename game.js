@@ -34,6 +34,8 @@
   let beamKeyboardAngle = 0;
   let interactionCooldown = 0;
   let beamOverheated = false;
+  let beamSurvivalTime = 0;
+  const FIRST_LEVEL_DURATION = 90;
   let camera = { x: 0, y: 0 };
   let spawnTimer = 0, nextPickupId = 0;
   let worldSeed = 1;
@@ -77,6 +79,7 @@
     beamKeyboardAngle = 0;
     interactionCooldown = 0;
     beamOverheated = false;
+    beamSurvivalTime = 0;
     const spots = [
       { x: -360, y: -210 }, { x: 330, y: -250 }, { x: 390, y: 260 },
       { x: -250, y: 330 }
@@ -124,7 +127,9 @@
     lightFill.style.background = beamOverheated ? '#bd3d35' : '';
     fuelCount.textContent = `${fuel} / 3 FUEL CELLS`;
     fuelIcons.forEach((el, i) => el.classList.toggle('filled', i < fuel));
-    objective.textContent = fuel < 3 ? 'FIND THE FUEL CELLS' : 'RETURN TO THE LIGHTHOUSE';
+    objective.textContent = switchState
+      ? `KEEP THE BEAM ALIVE — ${Math.max(0, Math.ceil(FIRST_LEVEL_DURATION - beamSurvivalTime))}s`
+      : 'ACTIVATE THE LIGHTHOUSE SWITCH';
   }
 
   function distance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
@@ -208,6 +213,13 @@
     else beamCharge = Math.min(100, beamCharge + dt * (beamOverheated ? 5 : 2));
     if (beamOverheated && beamRequested && messageTimer <= 0) showMessage('BEAM COOLING — RELEASE THE LIGHT', .45);
 
+    if (switchState && beamCharge > 0) {
+      beamSurvivalTime += dt;
+      if (beamSurvivalTime >= FIRST_LEVEL_DURATION) end(true);
+    }
+
+    updateHud();
+
     if (keys.f && interactionCooldown <= 0 && distance(player, switchObject) < switchObject.radius) {
       interactionCooldown = .45;
       toggleSwitch();
@@ -243,8 +255,6 @@
         });
       }
     }
-
-    if (fuel >= 3 && distance(player, lighthouse) < 58) end(true);
 
     enemies.forEach(e => {
       const a = Math.atan2(player.y - e.y, player.x - e.x);
@@ -300,6 +310,7 @@
   function toggleSwitch() {
     switchState = !switchState;
     showMessage(switchState ? 'SWITCH ACTIVATED — BEAM RESTORED' : 'SWITCH DEACTIVATED');
+    if (!switchState) beamSurvivalTime = 0;
     for (let i = 0; i < 18; i++) {
       particles.push({
         x: switchObject.x, y: switchObject.y,
