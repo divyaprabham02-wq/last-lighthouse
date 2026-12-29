@@ -240,6 +240,197 @@
     ctx.fill();
   }
 
+  function drawAtmosphericScene(time) {
+    const t = time * 0.001;
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#03060b');
+    sky.addColorStop(.44, '#111923');
+    sky.addColorStop(.68, '#17242c');
+    sky.addColorStop(1, '#05090d');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    const moonX = w * .78;
+    const moonY = h * .18;
+    const moonGlow = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, h * .22);
+    moonGlow.addColorStop(0, 'rgba(218,226,222,.22)');
+    moonGlow.addColorStop(.35, 'rgba(147,168,173,.07)');
+    moonGlow.addColorStop(1, 'rgba(147,168,173,0)');
+    ctx.fillStyle = moonGlow;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.globalAlpha = .16;
+    for (let i = 0; i < 9; i++) {
+      const x = ((i * 193 + t * (4 + i % 3)) % (w + 360)) - 180;
+      const y = h * (.10 + (i % 4) * .085);
+      ctx.fillStyle = i % 2 ? '#6f7d83' : '#39474f';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 150 + i * 9, 26 + i % 3 * 11, -.08, 0, Math.PI * 2);
+      ctx.ellipse(x + 95, y + 8, 120, 20, .05, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    const horizon = h * .57;
+    const ocean = ctx.createLinearGradient(0, horizon, 0, h);
+    ocean.addColorStop(0, '#101c24');
+    ocean.addColorStop(.35, '#071119');
+    ocean.addColorStop(1, '#03070b');
+    ctx.fillStyle = ocean;
+    ctx.fillRect(0, horizon, w, h - horizon);
+
+    ctx.strokeStyle = 'rgba(105,131,139,.19)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 26; i++) {
+      const y = horizon + i * i * .65 + 8;
+      const offset = (t * (8 + i % 5) + i * 47) % 180;
+      ctx.beginPath();
+      for (let x = -180; x < w + 180; x += 42) {
+        const wave = Math.sin((x + offset) * .018 + i * .7) * (2 + i * .12);
+        if (x === -180) ctx.moveTo(x, y + wave);
+        else ctx.lineTo(x, y + wave);
+      }
+      ctx.stroke();
+    }
+
+    drawRockyCoast(horizon);
+    drawLighthouseInterior(horizon, t);
+    drawAtmosphericFog(horizon, t);
+  }
+
+  function drawRockyCoast(horizon) {
+    const coastX = w * .68;
+    ctx.fillStyle = '#080d11';
+    ctx.beginPath();
+    ctx.moveTo(coastX - 220, h);
+    ctx.lineTo(coastX - 190, horizon + 38);
+    ctx.lineTo(coastX - 110, horizon + 12);
+    ctx.lineTo(coastX - 58, horizon - 8);
+    ctx.lineTo(coastX - 12, horizon + 24);
+    ctx.lineTo(coastX + 70, horizon + 18);
+    ctx.lineTo(coastX + 145, horizon + 54);
+    ctx.lineTo(coastX + 250, h);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#26343b';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const rocks = [
+      [coastX - 170, horizon + 82, 56, 30],
+      [coastX - 92, horizon + 58, 68, 38],
+      [coastX + 5, horizon + 72, 48, 28],
+      [coastX + 95, horizon + 88, 74, 34],
+      [coastX + 168, horizon + 112, 58, 26]
+    ];
+    rocks.forEach((r, i) => {
+      ctx.fillStyle = i % 2 ? '#10171c' : '#151d22';
+      ctx.beginPath();
+      ctx.moveTo(r[0] - r[2] / 2, r[1] + r[3]);
+      ctx.lineTo(r[0] - r[2] * .36, r[1] - r[3] * .25);
+      ctx.lineTo(r[0] + r[2] * .12, r[1] - r[3] * .55);
+      ctx.lineTo(r[0] + r[2] * .48, r[1] - r[3] * .05);
+      ctx.lineTo(r[0] + r[2] / 2, r[1] + r[3]);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(81,99,106,.24)';
+      ctx.stroke();
+    });
+  }
+
+  function drawLighthouseInterior(horizon, t) {
+    const cx = w * .74;
+    const base = horizon + h * .16;
+    const towerW = Math.min(190, w * .18);
+    const towerH = h * .47;
+    const top = base - towerH;
+
+    ctx.save();
+    ctx.translate(cx, base);
+    ctx.fillStyle = '#090d12';
+    ctx.beginPath();
+    ctx.moveTo(-towerW * .5, 0);
+    ctx.lineTo(-towerW * .34, -towerH);
+    ctx.lineTo(towerW * .34, -towerH);
+    ctx.lineTo(towerW * .5, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#39464d';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = '#111820';
+    ctx.fillRect(-towerW * .29, -towerH + 38, towerW * .58, towerH - 38);
+
+    ctx.fillStyle = '#d8c18b';
+    ctx.shadowColor = '#e7a83f';
+    ctx.shadowBlur = 25;
+    ctx.fillRect(-towerW * .22, -towerH + 52, towerW * .44, 22);
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = '#46545b';
+    ctx.lineWidth = 2;
+    for (let y = -towerH + 86; y < -24; y += 48) {
+      ctx.beginPath();
+      ctx.moveTo(-towerW * .28, y);
+      ctx.lineTo(towerW * .28, y);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#05080d';
+    ctx.beginPath();
+    ctx.ellipse(0, -towerH * .42, towerW * .18, towerH * .1, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#59666c';
+    ctx.stroke();
+
+    ctx.strokeStyle = '#7d6b43';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 5; i++) {
+      const radius = towerW * (.17 - i * .025);
+      ctx.beginPath();
+      ctx.arc(0, -towerH * .34 + i * 28, radius, Math.PI * .1, Math.PI * 1.85);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#080b0f';
+    ctx.fillRect(-towerW * .48, -towerH - 18, towerW * .96, 18);
+    ctx.fillStyle = '#202b31';
+    ctx.beginPath();
+    ctx.moveTo(-towerW * .58, -towerH - 18);
+    ctx.lineTo(0, -towerH - 58);
+    ctx.lineTo(towerW * .58, -towerH - 18);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(231,168,63,.22)';
+    ctx.beginPath();
+    ctx.moveTo(0, -towerH - 24);
+    ctx.lineTo(-towerW * 1.9, -towerH - 118);
+    ctx.lineTo(-towerW * 1.9, -towerH + 118);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawAtmosphericFog(horizon, t) {
+    ctx.save();
+    ctx.globalAlpha = .12;
+    for (let i = 0; i < 5; i++) {
+      const x = ((i * 310 - t * (10 + i * 2)) % (w + 500)) - 250;
+      const y = horizon + 20 + i * 48;
+      const fog = ctx.createRadialGradient(x, y, 10, x, y, 260);
+      fog.addColorStop(0, '#d6e0de');
+      fog.addColorStop(1, 'rgba(214,224,222,0)');
+      ctx.fillStyle = fog;
+      ctx.fillRect(x - 260, y - 80, 520, 160);
+    }
+    ctx.restore();
+  }
+
   function drawIsland(time) {
     const p = worldToScreen(lighthouse.x, lighthouse.y);
     ctx.save();
@@ -372,14 +563,18 @@
   }
 
   function draw(time) {
-    drawOcean(time);
-    drawIsland(time);
-    drawPickups(time);
-    drawEnemies(time);
-    drawFlashlight();
-    drawPlayer(time);
-    drawParticles();
-    drawVignette(time);
+    if (!running) {
+      drawAtmosphericScene(time);
+    } else {
+      drawOcean(time);
+      drawIsland(time);
+      drawPickups(time);
+      drawEnemies(time);
+      drawFlashlight();
+      drawPlayer(time);
+      drawParticles();
+      drawVignette(time);
+    }
   }
 
   function loop(time) {
