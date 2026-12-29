@@ -56,6 +56,7 @@
   let selectedLevel = 'normal';
   let storm = { flash: 0, nextFlash: 7, rainSeed: 0 };
   let combinedThreatLevel = 0;
+  let hazardsActive = true;
   let levelConfig = {
     easy: { spawnDelay: 6.2, enemySpeed: .78, damage: 12 },
     normal: { spawnDelay: 5.2, enemySpeed: 1, damage: 16 },
@@ -103,6 +104,7 @@
     emergencySwitches.forEach(item => { item.activated = false; item.cooldown = 0; });
     storm = { flash: 0, nextFlash: 7 + Math.random() * 9, rainSeed: Math.random() * 1000 };
     combinedThreatLevel = 0;
+    hazardsActive = true;
     repairSwitches.forEach(repair => repair.repaired = false);
     const spots = [
       { x: -360, y: -210 }, { x: 330, y: -250 }, { x: 390, y: 260 },
@@ -284,12 +286,16 @@
     if (beamCharge >= 35) beamOverheated = false;
     const emergencyActive = emergencyPowerRemaining > 0;
     const flashlight = beamRequested && (beamCharge > 0 || emergencyActive) && !beamOverheated;
+    if (powerInterruption.active && !repairCompleted) {
+      health = Math.max(0, health - dt * 1.5);
+      updateHud();
+    }
     if (flashlight) beamCharge = Math.max(0, beamCharge - dt * 7);
     else beamCharge = Math.min(100, beamCharge + dt * (beamOverheated ? 5 : 2));
     if (beamOverheated && beamRequested && messageTimer <= 0) showMessage('BEAM COOLING — RELEASE THE LIGHT', .45);
 
     const lighthousePowerStable = switchState && !powerInterruption.active && repairCompleted && beamCharge > 0;
-    if (lighthousePowerStable && flashlight) {
+    if (hazardsActive && lighthousePowerStable && flashlight) {
       beamSurvivalTime += dt;
       if (beamSurvivalTime >= STORM_CHALLENGE_DURATION) end(true);
     }
@@ -429,6 +435,9 @@
       shadowFigure.x += (Math.cos(angle) * movingSpeed + -Math.sin(angle) * sway * .12) * dt;
       shadowFigure.y += (Math.sin(angle) * movingSpeed + Math.cos(angle) * sway * .12) * dt;
       shadowFigure.visible = distance(shadowFigure, player) < 520;
+
+      const fogPenalty = combinedThreatLevel * .18;
+      shadowFigure.health += dt * fogPenalty * (shadowFigure.health < 99 ? 1 : 0);
 
       if (flashlight) {
         const beamAngleToShadow = Math.atan2(shadowFigure.y - player.y, shadowFigure.x - player.x);

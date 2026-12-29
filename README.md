@@ -42,4 +42,6 @@ Fog density, storm intensity, power-interruption duration, and shadow approach p
 
 The environment uses a nearly black sky and ocean palette, heavy fog, hard lightning flashes, deep vignette, and reduced ambient contrast for maximum atmosphere.
 
+The final challenge combines all hazards: dense fog, heavy storm rain and lightning, randomized power failures, required repairs, emergency power switches, recharge management, and multiple fast unpredictable shadow figures. The lighthouse must remain powered and active through the full storm duration.
+
 A single slow-moving mysterious shadow figure emerges after the first watch and approaches the lighthouse. Its presence is revealed only at close range, and it drains the keeper's health if it reaches the beacon.
