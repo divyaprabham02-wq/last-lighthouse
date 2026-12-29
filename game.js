@@ -131,7 +131,7 @@
     fuelCount.textContent = `${fuel} / 3 FUEL CELLS`;
     fuelIcons.forEach((el, i) => el.classList.toggle('filled', i < fuel));
     objective.textContent = switchState
-      ? `KEEP THE BEAM ALIVE — ${Math.max(0, Math.ceil(FIRST_LEVEL_DURATION - beamSurvivalTime))}s`
+      ? `ROTATE + RECHARGE — ${Math.max(0, Math.ceil(FIRST_LEVEL_DURATION - beamSurvivalTime))}s`
       : 'ACTIVATE THE LIGHTHOUSE SWITCH';
   }
 
@@ -210,6 +210,9 @@
       player.angle = beamKeyboardAngle;
     }
     const beamRequested = mouse.down || keys[' '];
+    if (switchState && !beamRequested && beamSurvivalTime > 0) {
+      showMessage('BEAM IS OFF — SURVIVAL TIMER PAUSED', .6);
+    }
     if (beamCharge <= 0) beamOverheated = true;
     if (beamCharge >= 35) beamOverheated = false;
     const flashlight = beamRequested && beamCharge > 0 && !beamOverheated;
@@ -217,7 +220,7 @@
     else beamCharge = Math.min(100, beamCharge + dt * (beamOverheated ? 5 : 2));
     if (beamOverheated && beamRequested && messageTimer <= 0) showMessage('BEAM COOLING — RELEASE THE LIGHT', .45);
 
-    if (switchState && beamCharge > 0) {
+    if (switchState && flashlight) {
       beamSurvivalTime += dt;
       if (beamSurvivalTime >= FIRST_LEVEL_DURATION) end(true);
     }
@@ -304,6 +307,20 @@
       shadowFigure.y += Math.sin(angle) * shadowFigure.speed * dt;
       shadowFigure.visible = distance(shadowFigure, player) < 520;
 
+      if (flashlight) {
+        const beamAngleToShadow = Math.atan2(shadowFigure.y - player.y, shadowFigure.x - player.x);
+        const beamDifference = Math.abs(Math.atan2(
+          Math.sin(beamAngleToShadow - player.angle),
+          Math.cos(beamAngleToShadow - player.angle)
+        ));
+        const shadowDistance = distance(shadowFigure, player);
+        if (beamDifference < .34 && shadowDistance < 360) {
+          shadowFigure.health -= dt * 8;
+          shadowFigure.x += Math.cos(beamAngleToShadow) * dt * 9;
+          shadowFigure.y += Math.sin(beamAngleToShadow) * dt * 9;
+        }
+      }
+
       if (distance(shadowFigure, lighthouse) < 48) {
         health = Math.max(0, health - dt * (index === 0 ? 5 : 7));
         updateHud();
@@ -311,6 +328,7 @@
         if (health <= 0) end(false);
       }
     });
+    shadowFigures = shadowFigures.filter(shadowFigure => shadowFigure && shadowFigure.health > 0);
 
     particles.forEach(p => {
       p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
@@ -329,23 +347,23 @@
         life: .7, color: switchState ? '#e7a83f' : '#bd3d35'
       });
     }
+  }
 
-    function activateRechargeStation() {
-      rechargeActive = true;
-      beamCharge = 100;
-      beamOverheated = false;
-      showMessage('RECHARGE COMPLETE — LIGHTHOUSE ENERGY RESTORED');
-      for (let i = 0; i < 26; i++) {
-        const angle = (i / 26) * Math.PI * 2;
-        particles.push({
-          x: rechargeStation.x + Math.cos(angle) * 18,
-          y: rechargeStation.y + Math.sin(angle) * 18,
-          vx: Math.cos(angle) * 55,
-          vy: Math.sin(angle) * 55,
-          life: .9,
-          color: '#67d7dc'
-        });
-      }
+  function activateRechargeStation() {
+    rechargeActive = true;
+    beamCharge = 100;
+    beamOverheated = false;
+    showMessage('RECHARGE COMPLETE — LIGHTHOUSE ENERGY RESTORED');
+    for (let i = 0; i < 26; i++) {
+      const angle = (i / 26) * Math.PI * 2;
+      particles.push({
+        x: rechargeStation.x + Math.cos(angle) * 18,
+        y: rechargeStation.y + Math.sin(angle) * 18,
+        vx: Math.cos(angle) * 55,
+        vy: Math.sin(angle) * 55,
+        life: .9,
+        color: '#67d7dc'
+      });
     }
   }
 
