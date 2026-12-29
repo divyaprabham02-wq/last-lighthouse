@@ -28,6 +28,10 @@
   let player, enemies = [], pickups = [], particles = [], ripples = [];
   let fuel = 0, health = 100, beamCharge = 100, elapsed = 0, messageTimer = 0;
   let lighthouse = { x: 0, y: 0 };
+  const switchObject = { x: 78, y: 112, radius: 48 };
+  let switchState = false;
+  let beamKeyboardAngle = 0;
+  let interactionCooldown = 0;
   let camera = { x: 0, y: 0 };
   let spawnTimer = 0, nextPickupId = 0;
   let worldSeed = 1;
@@ -66,6 +70,9 @@
     spawnTimer = 4;
     nextPickupId = 0;
     worldSeed = Math.random() * 100;
+    switchState = false;
+    beamKeyboardAngle = 0;
+    interactionCooldown = 0;
     const spots = [
       { x: -360, y: -210 }, { x: 330, y: -250 }, { x: 390, y: 260 },
       { x: -250, y: 330 }
@@ -133,6 +140,7 @@
   function update(dt) {
     elapsed += dt;
     player.invincible = Math.max(0, player.invincible - dt);
+    interactionCooldown = Math.max(0, interactionCooldown - dt);
     if (messageTimer > 0) {
       messageTimer -= dt;
       if (messageTimer <= 0) messageEl.classList.remove('show');
@@ -161,10 +169,27 @@
 
     const worldMouseX = mouse.x + camera.x - w / 2;
     const worldMouseY = mouse.y + camera.y - h / 2;
-    player.angle = Math.atan2(worldMouseY - player.y, worldMouseX - player.x);
-    const flashlight = mouse.down && beamCharge > 0;
+    const mouseIsActive = Math.abs(mouse.x - w / 2) > 8 || Math.abs(mouse.y - h / 2) > 8;
+    if (mouseIsActive) {
+      player.angle = Math.atan2(worldMouseY - player.y, worldMouseX - player.x);
+      beamKeyboardAngle = player.angle;
+    }
+    const rotation = (keys.e ? 1 : 0) - (keys.q ? 1 : 0);
+    if (rotation) {
+      beamKeyboardAngle += rotation * dt * 2.7;
+      player.angle = beamKeyboardAngle;
+    }
+    const flashlight = (mouse.down || keys[' ']) && beamCharge > 0;
     if (flashlight) beamCharge = Math.max(0, beamCharge - dt * 7);
     else beamCharge = Math.min(100, beamCharge + dt * 2);
+
+    if (keys.f && interactionCooldown <= 0 && distance(player, switchObject) < switchObject.radius) {
+      interactionCooldown = .45;
+      toggleSwitch();
+    } else if (keys.f && interactionCooldown <= 0) {
+      interactionCooldown = .45;
+      showMessage('NO SWITCH WITHIN REACH');
+    }
 
     const targetCameraX = player.x;
     const targetCameraY = player.y;
@@ -228,6 +253,18 @@
       p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
     });
     particles = particles.filter(p => p.life > 0);
+  }
+
+  function toggleSwitch() {
+    switchState = !switchState;
+    showMessage(switchState ? 'SWITCH ACTIVATED — BEAM RESTORED' : 'SWITCH DEACTIVATED');
+    for (let i = 0; i < 18; i++) {
+      particles.push({
+        x: switchObject.x, y: switchObject.y,
+        vx: (Math.random() - .5) * 70, vy: (Math.random() - .5) * 70,
+        life: .7, color: switchState ? '#e7a83f' : '#bd3d35'
+      });
+    }
   }
 
   function worldToScreen(x, y) {
@@ -472,6 +509,23 @@
     ctx.fillStyle = '#26343b';
     ctx.fillRect(-12,-104,24,8);
     ctx.fillRect(-4,-122,8,18);
+    ctx.fillStyle = switchState ? '#e7a83f' : '#8a3c35';
+    ctx.shadowColor = switchState ? '#e7a83f' : 'transparent';
+    ctx.shadowBlur = switchState ? 14 : 0;
+    ctx.fillRect(-16, -66, 32, 7);
+    ctx.shadowBlur = 0;
+    ctx.restore();
+
+    const switchScreen = worldToScreen(switchObject.x, switchObject.y);
+    ctx.save();
+    ctx.translate(switchScreen.x, switchScreen.y);
+    ctx.strokeStyle = switchState ? '#e7a83f' : '#bd3d35';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 24 + Math.sin(time * .004) * 3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = switchState ? '#e7a83f' : '#3a2524';
+    ctx.fillRect(-5, -10, 10, 20);
     ctx.restore();
 
     const beamAngle = time * .00018;
@@ -698,7 +752,7 @@
   window.addEventListener('resize', resize);
   window.addEventListener('keydown', e => {
     keys[e.key.toLowerCase()] = true;
-    if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase())) e.preventDefault();
+    if (['arrowup','arrowdown','arrowleft','arrowright',' ','f','q','e'].includes(e.key.toLowerCase())) e.preventDefault();
   });
   window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
   window.addEventListener('mousemove', e => { mouse.x=e.clientX;mouse.y=e.clientY;crosshair.style.left=`${e.clientX}px`;crosshair.style.top=`${e.clientY}px`; });
