@@ -47,6 +47,7 @@
   let beamSurvivalTime = 0;
   let repairCompleted = false;
   const FIRST_LEVEL_DURATION = 90;
+  const STORM_CHALLENGE_DURATION = 120;
   let powerInterruption = { active: false, remaining: 0, nextAt: 24 };
   let emergencyPowerRemaining = 0;
   let camera = { x: 0, y: 0 };
@@ -153,7 +154,7 @@
     objective.textContent = powerInterruption.active
       ? `REPAIR REQUIRED — ${Math.max(0, Math.ceil(powerInterruption.remaining))}s`
       : switchState
-      ? `${repairCompleted ? 'REPAIRED' : 'REPAIR REQUIRED'} · SURVIVE ${Math.max(0, Math.ceil(FIRST_LEVEL_DURATION - beamSurvivalTime))}s`
+      ? `${repairCompleted ? 'POWER STABLE' : 'REPAIR REQUIRED'} · STORM ${Math.max(0, Math.ceil(STORM_CHALLENGE_DURATION - beamSurvivalTime))}s`
       : 'ACTIVATE THE LIGHTHOUSE SWITCH';
   }
 
@@ -276,6 +277,9 @@
     if (switchState && !beamRequested && beamSurvivalTime > 0) {
       showMessage('BEAM IS OFF — SURVIVAL TIMER PAUSED', .6);
     }
+    if (switchState && powerInterruption.active && beamSurvivalTime > 0) {
+      showMessage('POWER LOST — STORM TIMER PAUSED', .6);
+    }
     if (beamCharge <= 0) beamOverheated = true;
     if (beamCharge >= 35) beamOverheated = false;
     const emergencyActive = emergencyPowerRemaining > 0;
@@ -284,9 +288,10 @@
     else beamCharge = Math.min(100, beamCharge + dt * (beamOverheated ? 5 : 2));
     if (beamOverheated && beamRequested && messageTimer <= 0) showMessage('BEAM COOLING — RELEASE THE LIGHT', .45);
 
-    if (switchState && flashlight && !powerInterruption.active && repairCompleted) {
+    const lighthousePowerStable = switchState && !powerInterruption.active && repairCompleted && beamCharge > 0;
+    if (lighthousePowerStable && flashlight) {
       beamSurvivalTime += dt;
-      if (beamSurvivalTime >= FIRST_LEVEL_DURATION) end(true);
+      if (beamSurvivalTime >= STORM_CHALLENGE_DURATION) end(true);
     }
 
     updateHud();

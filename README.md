@@ -34,7 +34,7 @@ Multiple mysterious shadow figures approach from varied directions. Their speeds
 
 Later figures approach faster, and all shadow movement accelerates gradually as the survival timer progresses.
 
-The first level cannot be completed until a repair switch has restored the lighthouse power system. After repair, players must keep the beam active for the full 90-second timer.
+The first level cannot be completed until a repair switch has restored the lighthouse power system. After repair, players must maintain lighthouse power and keep the beam active for the full 120-second storm challenge.
 
 The environment includes heavy rain, strong wind streaks, random lightning flashes, and animated ocean swell and chop.
 
