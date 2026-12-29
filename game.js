@@ -41,6 +41,7 @@
   let interactionCooldown = 0;
   let beamOverheated = false;
   let beamSurvivalTime = 0;
+  let repairCompleted = false;
   const FIRST_LEVEL_DURATION = 90;
   let powerInterruption = { active: false, remaining: 0, nextAt: 24 };
   let camera = { x: 0, y: 0 };
@@ -88,6 +89,7 @@
     interactionCooldown = 0;
     beamOverheated = false;
     beamSurvivalTime = 0;
+    repairCompleted = false;
     powerInterruption = { active: false, remaining: 0, nextAt: 24 + Math.random() * 18 };
     repairSwitches.forEach(repair => repair.repaired = false);
     const spots = [
@@ -138,9 +140,9 @@
     fuelCount.textContent = `${fuel} / 3 FUEL CELLS`;
     fuelIcons.forEach((el, i) => el.classList.toggle('filled', i < fuel));
     objective.textContent = powerInterruption.active
-      ? `POWER INTERRUPTION — ${Math.max(0, Math.ceil(powerInterruption.remaining))}s`
+      ? `REPAIR REQUIRED — ${Math.max(0, Math.ceil(powerInterruption.remaining))}s`
       : switchState
-      ? `ROTATE + RECHARGE — ${Math.max(0, Math.ceil(FIRST_LEVEL_DURATION - beamSurvivalTime))}s`
+      ? `${repairCompleted ? 'REPAIRED' : 'REPAIR REQUIRED'} · SURVIVE ${Math.max(0, Math.ceil(FIRST_LEVEL_DURATION - beamSurvivalTime))}s`
       : 'ACTIVATE THE LIGHTHOUSE SWITCH';
   }
 
@@ -199,6 +201,10 @@
         powerInterruption.active = false;
         showMessage('POWER RESTORED — BEAM STABILIZED', 2);
       }
+
+      if (switchState && !repairCompleted && powerInterruption.active) {
+        showMessage('REPAIR THE LIGHTHOUSE BEFORE THE BEAM FAILS', .55);
+      }
     }
 
     repairSwitches.forEach(repair => {
@@ -253,7 +259,7 @@
     else beamCharge = Math.min(100, beamCharge + dt * (beamOverheated ? 5 : 2));
     if (beamOverheated && beamRequested && messageTimer <= 0) showMessage('BEAM COOLING — RELEASE THE LIGHT', .45);
 
-    if (switchState && flashlight && !powerInterruption.active) {
+    if (switchState && flashlight && !powerInterruption.active && repairCompleted) {
       beamSurvivalTime += dt;
       if (beamSurvivalTime >= FIRST_LEVEL_DURATION) end(true);
     }
@@ -271,6 +277,7 @@
       if (repair) {
         interactionCooldown = .45;
         repair.repaired = 1.8;
+        repairCompleted = true;
         powerInterruption.active = false;
         powerInterruption.remaining = 0;
         powerInterruption.nextAt = elapsed + 28 + Math.random() * 30;

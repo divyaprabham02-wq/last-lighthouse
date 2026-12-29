@@ -30,4 +30,6 @@ Two red repair switches can be found around the island. Activating one with **F*
 
 Multiple mysterious shadow figures approach from varied directions. Their speeds, sway, and pursuit angles change unpredictably, making each encounter difficult to anticipate.
 
+The first level cannot be completed until a repair switch has restored the lighthouse power system. After repair, players must keep the beam active for the full 90-second timer.
+
 A single slow-moving mysterious shadow figure emerges after the first watch and approaches the lighthouse. Its presence is revealed only at close range, and it drains the keeper's health if it reaches the beacon.
