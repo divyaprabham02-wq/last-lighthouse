@@ -32,6 +32,7 @@
   let switchState = false;
   let beamKeyboardAngle = 0;
   let interactionCooldown = 0;
+  let beamOverheated = false;
   let camera = { x: 0, y: 0 };
   let spawnTimer = 0, nextPickupId = 0;
   let worldSeed = 1;
@@ -73,6 +74,7 @@
     switchState = false;
     beamKeyboardAngle = 0;
     interactionCooldown = 0;
+    beamOverheated = false;
     const spots = [
       { x: -360, y: -210 }, { x: 330, y: -250 }, { x: 390, y: 260 },
       { x: -250, y: 330 }
@@ -117,6 +119,7 @@
   function updateHud() {
     healthFill.style.width = `${Math.max(0, health)}%`;
     lightFill.style.width = `${Math.max(0, beamCharge)}%`;
+    lightFill.style.background = beamOverheated ? '#bd3d35' : '';
     fuelCount.textContent = `${fuel} / 3 FUEL CELLS`;
     fuelIcons.forEach((el, i) => el.classList.toggle('filled', i < fuel));
     objective.textContent = fuel < 3 ? 'FIND THE FUEL CELLS' : 'RETURN TO THE LIGHTHOUSE';
@@ -179,9 +182,13 @@
       beamKeyboardAngle += rotation * dt * 2.7;
       player.angle = beamKeyboardAngle;
     }
-    const flashlight = (mouse.down || keys[' ']) && beamCharge > 0;
+    const beamRequested = mouse.down || keys[' '];
+    if (beamCharge <= 0) beamOverheated = true;
+    if (beamCharge >= 35) beamOverheated = false;
+    const flashlight = beamRequested && beamCharge > 0 && !beamOverheated;
     if (flashlight) beamCharge = Math.max(0, beamCharge - dt * 7);
-    else beamCharge = Math.min(100, beamCharge + dt * 2);
+    else beamCharge = Math.min(100, beamCharge + dt * (beamOverheated ? 5 : 2));
+    if (beamOverheated && beamRequested && messageTimer <= 0) showMessage('BEAM COOLING — RELEASE THE LIGHT', .45);
 
     if (keys.f && interactionCooldown <= 0 && distance(player, switchObject) < switchObject.radius) {
       interactionCooldown = .45;
