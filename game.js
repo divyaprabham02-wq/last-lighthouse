@@ -48,6 +48,7 @@
   let repairCompleted = false;
   const FIRST_LEVEL_DURATION = 90;
   const STORM_CHALLENGE_DURATION = 120;
+  const SUNRISE_DURATION = 75;
   let powerInterruption = { active: false, remaining: 0, nextAt: 24 };
   let emergencyPowerRemaining = 0;
   let camera = { x: 0, y: 0 };
@@ -57,6 +58,8 @@
   let storm = { flash: 0, nextFlash: 7, rainSeed: 0 };
   let combinedThreatLevel = 0;
   let hazardsActive = true;
+  let sunrisePhase = false;
+  let sunriseProgress = 0;
   const controlSwitches = [
     { x: 110, y: -145, radius: 38, label: 'A', active: false },
     { x: -135, y: -120, radius: 38, label: 'B', active: false },
@@ -112,6 +115,8 @@
     storm = { flash: 0, nextFlash: 7 + Math.random() * 9, rainSeed: Math.random() * 1000 };
     combinedThreatLevel = 0;
     hazardsActive = true;
+    sunrisePhase = false;
+    sunriseProgress = 0;
     controlSequence = [];
     controlSwitches.forEach(item => item.active = false);
     repairSwitches.forEach(repair => repair.repaired = false);
@@ -142,10 +147,10 @@
     document.body.classList.remove('menu-open');
     document.getElementById('game-shell').classList.remove('playing');
     crosshair.style.display = 'none';
-    document.getElementById('end-eyebrow').textContent = win ? 'THE RELIEF SHIP HAS ARRIVED' : 'THE SEA HAS CLAIMED YOU';
-    document.getElementById('end-title').innerHTML = win ? 'LIGHT<br><span>RETURNED</span>' : 'LOST<br><span>TO THE DARK</span>';
+    document.getElementById('end-eyebrow').textContent = win ? 'SUNRISE HAS ARRIVED' : 'THE SEA HAS CLAIMED YOU';
+    document.getElementById('end-title').innerHTML = win ? 'DAWN<br><span>RETURNED</span>' : 'LOST<br><span>TO THE DARK</span>';
     document.getElementById('end-copy').textContent = win
-      ? 'The beacon burns again. Somewhere beyond the fog, another soul sees the way home.'
+      ? 'The restored beacon carried the lighthouse through the storm. Dawn reveals a sea still dark, but no longer alone.'
       : 'You vanished in the black water. The lighthouse continues to turn, alone.';
     endScreen.classList.remove('hidden');
   }
@@ -162,7 +167,9 @@
     lightFill.style.background = beamOverheated ? '#bd3d35' : '';
     fuelCount.textContent = `${fuel} / 3 FUEL CELLS`;
     fuelIcons.forEach((el, i) => el.classList.toggle('filled', i < fuel));
-    objective.textContent = controlSequence.length < requiredControlSequence.length
+    objective.textContent = sunrisePhase
+      ? `HOLD THE BEAM UNTIL SUNRISE — ${Math.max(0, Math.ceil(SUNRISE_DURATION - sunriseProgress))}s`
+      : controlSequence.length < requiredControlSequence.length
       ? `CONTROL SEQUENCE ${controlSequence.length + 1}/3 — NEXT: ${requiredControlSequence[controlSequence.length]}`
       : powerInterruption.active
       ? `REPAIR REQUIRED — ${Math.max(0, Math.ceil(powerInterruption.remaining))}s`
@@ -310,7 +317,22 @@
       && controlSequenceComplete && beamCharge > 0;
     if (hazardsActive && lighthousePowerStable && flashlight) {
       beamSurvivalTime += dt;
-      if (beamSurvivalTime >= STORM_CHALLENGE_DURATION) end(true);
+      if (beamSurvivalTime >= STORM_CHALLENGE_DURATION && !sunrisePhase) {
+        sunrisePhase = true;
+        sunriseProgress = 0;
+        showMessage('STORM ENDED — HOLD THE RESTORED BEAM UNTIL SUNRISE', 3);
+      }
+    }
+
+    if (sunrisePhase) {
+      const sunrisePowerStable = switchState && repairCompleted && controlSequenceComplete
+        && !powerInterruption.active && beamCharge > 0 && flashlight;
+      if (sunrisePowerStable) {
+        sunriseProgress += dt;
+        if (sunriseProgress >= SUNRISE_DURATION) end(true);
+      } else if (sunriseProgress > 0) {
+        showMessage('SUNRISE HOLD BROKEN — KEEP THE BEAM POWERED', .6);
+      }
     }
 
     updateHud();
