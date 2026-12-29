@@ -30,6 +30,8 @@
   let fuel = 0, health = 100, beamCharge = 100, elapsed = 0, messageTimer = 0;
   let lighthouse = { x: 0, y: 0 };
   const switchObject = { x: 78, y: 112, radius: 48 };
+  const rechargeStation = { x: -95, y: 145, radius: 52 };
+  let rechargeActive = false;
   let switchState = false;
   let beamKeyboardAngle = 0;
   let interactionCooldown = 0;
@@ -76,6 +78,7 @@
     nextPickupId = 0;
     worldSeed = Math.random() * 100;
     switchState = false;
+    rechargeActive = false;
     beamKeyboardAngle = 0;
     interactionCooldown = 0;
     beamOverheated = false;
@@ -224,6 +227,9 @@
     if (keys.f && interactionCooldown <= 0 && distance(player, switchObject) < switchObject.radius) {
       interactionCooldown = .45;
       toggleSwitch();
+    } else if (keys.f && interactionCooldown <= 0 && distance(player, rechargeStation) < rechargeStation.radius) {
+      interactionCooldown = .45;
+      activateRechargeStation();
     } else if (keys.f && interactionCooldown <= 0) {
       interactionCooldown = .45;
       showMessage('NO SWITCH WITHIN REACH');
@@ -322,6 +328,24 @@
         vx: (Math.random() - .5) * 70, vy: (Math.random() - .5) * 70,
         life: .7, color: switchState ? '#e7a83f' : '#bd3d35'
       });
+    }
+
+    function activateRechargeStation() {
+      rechargeActive = true;
+      beamCharge = 100;
+      beamOverheated = false;
+      showMessage('RECHARGE COMPLETE — LIGHTHOUSE ENERGY RESTORED');
+      for (let i = 0; i < 26; i++) {
+        const angle = (i / 26) * Math.PI * 2;
+        particles.push({
+          x: rechargeStation.x + Math.cos(angle) * 18,
+          y: rechargeStation.y + Math.sin(angle) * 18,
+          vx: Math.cos(angle) * 55,
+          vy: Math.sin(angle) * 55,
+          life: .9,
+          color: '#67d7dc'
+        });
+      }
     }
   }
 
@@ -646,6 +670,24 @@
     ctx.stroke();
     ctx.fillStyle = switchState ? '#e7a83f' : '#3a2524';
     ctx.fillRect(-5, -10, 10, 20);
+    ctx.restore();
+
+    const rechargeScreen = worldToScreen(rechargeStation.x, rechargeStation.y);
+    ctx.save();
+    ctx.translate(rechargeScreen.x, rechargeScreen.y);
+    ctx.strokeStyle = rechargeActive ? '#67d7dc' : '#3b7e84';
+    ctx.fillStyle = rechargeActive ? 'rgba(103,215,220,.18)' : 'rgba(59,126,132,.12)';
+    ctx.lineWidth = 2;
+    ctx.shadowColor = rechargeActive ? '#67d7dc' : 'transparent';
+    ctx.shadowBlur = rechargeActive ? 18 : 0;
+    ctx.beginPath();
+    ctx.arc(0, 0, 30 + Math.sin(time * .004) * 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = rechargeActive ? '#67d7dc' : '#244c50';
+    ctx.fillRect(-10, -16, 20, 32);
+    ctx.fillStyle = '#091116';
+    ctx.fillRect(-6, -10, 12, 20);
     ctx.restore();
 
     const beamAngle = time * .00028;
