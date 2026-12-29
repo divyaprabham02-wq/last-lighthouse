@@ -19,3 +19,5 @@ Then visit `http://localhost:8000`.
 - **Hold left mouse button** — activate flashlight
 
 Recover three fuel cells while avoiding the creatures in the dark, then return to the lighthouse.
+
+A single slow-moving mysterious shadow figure emerges after the first watch and approaches the lighthouse. Its presence is revealed only at close range, and it drains the keeper's health if it reaches the beacon.

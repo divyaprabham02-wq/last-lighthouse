@@ -26,6 +26,7 @@
   let w = 0, h = 0, dpr = 1, running = false, lastTime = 0;
   let keys = {}, mouse = { x: 0, y: 0, down: false };
   let player, enemies = [], pickups = [], particles = [], ripples = [];
+  let shadowFigure = null;
   let fuel = 0, health = 100, beamCharge = 100, elapsed = 0, messageTimer = 0;
   let lighthouse = { x: 0, y: 0 };
   const switchObject = { x: 78, y: 112, radius: 48 };
@@ -61,6 +62,7 @@
       moving: false, facing: 1, walkTime: 0, bob: 0, lean: 0
     };
     enemies = [];
+    shadowFigure = null;
     pickups = [];
     particles = [];
     ripples = [];
@@ -140,6 +142,22 @@
     });
   }
 
+  function spawnShadowFigure() {
+    if (shadowFigure) return;
+    const angle = Math.random() * Math.PI * 2;
+    const radius = Math.max(w, h) * .72;
+    shadowFigure = {
+      x: lighthouse.x + Math.cos(angle) * radius,
+      y: lighthouse.y + Math.sin(angle) * radius,
+      radius: 24,
+      speed: 17,
+      phase: 0,
+      health: 99,
+      type: 'shadow',
+      visible: false
+    };
+  }
+
   function update(dt) {
     elapsed += dt;
     player.invincible = Math.max(0, player.invincible - dt);
@@ -209,6 +227,8 @@
     spawnTimer = Math.max(1.2, levelConfig[selectedLevel].spawnDelay - elapsed * .025);
     }
 
+    if (elapsed > 12 && !shadowFigure) spawnShadowFigure();
+
     pickups.forEach(p => p.phase += dt);
     for (let i = pickups.length - 1; i >= 0; i--) {
       const p = pickups[i];
@@ -255,6 +275,21 @@
       }
     });
     enemies = enemies.filter(e => e.health > 0);
+
+    if (shadowFigure) {
+      shadowFigure.phase += dt;
+      const angle = Math.atan2(lighthouse.y - shadowFigure.y, lighthouse.x - shadowFigure.x);
+      shadowFigure.x += Math.cos(angle) * shadowFigure.speed * dt;
+      shadowFigure.y += Math.sin(angle) * shadowFigure.speed * dt;
+      shadowFigure.visible = distance(shadowFigure, player) < 520;
+
+      if (distance(shadowFigure, lighthouse) < 48) {
+        health = Math.max(0, health - dt * 5);
+        updateHud();
+        showMessage('THE SHADOW HAS REACHED THE LIGHT', .8);
+        if (health <= 0) end(false);
+      }
+    }
 
     particles.forEach(p => {
       p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
@@ -804,6 +839,40 @@
       ctx.fillRect(-7,-3,3,3);ctx.fillRect(4,-3,3,3);
       ctx.restore();
     });
+
+    if (shadowFigure && shadowFigure.visible) {
+      const s = worldToScreen(shadowFigure.x, shadowFigure.y);
+      const pulse = 1 + Math.sin(shadowFigure.phase * 1.6) * .07;
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.scale(pulse, pulse);
+      const haze = ctx.createRadialGradient(0, 0, 3, 0, 0, 58);
+      haze.addColorStop(0, 'rgba(1,2,4,.96)');
+      haze.addColorStop(.46, 'rgba(8,10,13,.72)');
+      haze.addColorStop(1, 'rgba(8,10,13,0)');
+      ctx.fillStyle = haze;
+      ctx.beginPath();
+      ctx.arc(0, 0, 58, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#030406';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 13, 25, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, -24, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(105,117,122,.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-7, -3);
+      ctx.lineTo(-18, 20);
+      ctx.moveTo(7, -3);
+      ctx.lineTo(18, 20);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   function drawFlashlight() {
