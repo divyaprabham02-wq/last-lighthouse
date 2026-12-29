@@ -162,17 +162,24 @@
   function spawnShadowFigure(index) {
     if (shadowFigures[index]) return;
     const radius = Math.max(w, h) * .72;
-    const direction = index === 0 ? -Math.PI * .22 : Math.PI * .78;
+    const directions = [-Math.PI * .22, Math.PI * .78, Math.PI * .08, -Math.PI * .72];
+    const direction = directions[index % directions.length] + (Math.random() - .5) * .28;
+    const speedValues = [14, 23, 18, 27];
+    const pulseSpeeds = [1.2, 2.1, 1.55, 2.8];
     shadowFigures[index] = {
       x: lighthouse.x + Math.cos(direction) * radius,
       y: lighthouse.y + Math.sin(direction) * radius,
       radius: 24,
-      speed: index === 0 ? 14 : 23,
+      speed: speedValues[index % speedValues.length] * (.88 + Math.random() * .24),
       phase: index * 2.4,
       health: 99,
       type: 'shadow',
       visible: false,
-      label: index === 0 ? 'NORTHWEST' : 'SOUTHEAST'
+      label: ['NORTHWEST', 'SOUTHEAST', 'NORTH', 'WEST'][index % 4],
+      swayAmount: 12 + Math.random() * 18,
+      swaySpeed: pulseSpeeds[index % pulseSpeeds.length],
+      directionChange: 1.5 + Math.random() * 3,
+      nextDirectionChange: 2 + Math.random() * 4
     };
   }
 
@@ -297,6 +304,8 @@
     if (elapsed > 12) {
       spawnShadowFigure(0);
       if (elapsed > 18) spawnShadowFigure(1);
+      if (elapsed > 28) spawnShadowFigure(2);
+      if (elapsed > 38) spawnShadowFigure(3);
     }
 
     pickups.forEach(p => p.phase += dt);
@@ -347,9 +356,17 @@
     shadowFigures.forEach((shadowFigure, index) => {
       if (!shadowFigure) return;
       shadowFigure.phase += dt;
-      const angle = Math.atan2(lighthouse.y - shadowFigure.y, lighthouse.x - shadowFigure.x);
-      shadowFigure.x += Math.cos(angle) * shadowFigure.speed * dt;
-      shadowFigure.y += Math.sin(angle) * shadowFigure.speed * dt;
+      shadowFigure.nextDirectionChange -= dt;
+      if (shadowFigure.nextDirectionChange <= 0) {
+        shadowFigure.directionChange = (Math.random() - .5) * 1.5;
+        shadowFigure.nextDirectionChange = 1.8 + Math.random() * 4.2;
+      }
+      const angle = Math.atan2(lighthouse.y - shadowFigure.y, lighthouse.x - shadowFigure.x)
+        + shadowFigure.directionChange
+        + Math.sin(shadowFigure.phase * shadowFigure.swaySpeed) * .16;
+      const sway = Math.sin(shadowFigure.phase * shadowFigure.swaySpeed) * shadowFigure.swayAmount;
+      shadowFigure.x += (Math.cos(angle) * shadowFigure.speed + -Math.sin(angle) * sway * .12) * dt;
+      shadowFigure.y += (Math.sin(angle) * shadowFigure.speed + Math.cos(angle) * sway * .12) * dt;
       shadowFigure.visible = distance(shadowFigure, player) < 520;
 
       if (flashlight) {
@@ -369,7 +386,7 @@
       if (distance(shadowFigure, lighthouse) < 48) {
         health = Math.max(0, health - dt * (index === 0 ? 5 : 7));
         updateHud();
-        showMessage(index === 0 ? 'A SHADOW FROM THE WEST REACHES THE LIGHT' : 'THE FASTER SHADOW REACHES THE LIGHT', .8);
+        showMessage(`${shadowFigure.label} SHADOW REACHES THE LIGHT`, .8);
         if (health <= 0) end(false);
       }
     });
