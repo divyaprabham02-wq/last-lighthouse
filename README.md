@@ -32,4 +32,6 @@ Multiple mysterious shadow figures approach from varied directions. Their speeds
 
 The first level cannot be completed until a repair switch has restored the lighthouse power system. After repair, players must keep the beam active for the full 90-second timer.
 
+The environment includes heavy rain, strong wind streaks, random lightning flashes, and animated ocean swell and chop.
+
 A single slow-moving mysterious shadow figure emerges after the first watch and approaches the lighthouse. Its presence is revealed only at close range, and it drains the keeper's health if it reaches the beacon.

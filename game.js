@@ -48,6 +48,7 @@
   let spawnTimer = 0, nextPickupId = 0;
   let worldSeed = 1;
   let selectedLevel = 'normal';
+  let storm = { flash: 0, nextFlash: 7, rainSeed: 0 };
   let levelConfig = {
     easy: { spawnDelay: 6.2, enemySpeed: .78, damage: 12 },
     normal: { spawnDelay: 5.2, enemySpeed: 1, damage: 16 },
@@ -91,6 +92,7 @@
     beamSurvivalTime = 0;
     repairCompleted = false;
     powerInterruption = { active: false, remaining: 0, nextAt: 24 + Math.random() * 18 };
+    storm = { flash: 0, nextFlash: 7 + Math.random() * 9, rainSeed: Math.random() * 1000 };
     repairSwitches.forEach(repair => repair.repaired = false);
     const spots = [
       { x: -360, y: -210 }, { x: 330, y: -250 }, { x: 390, y: 260 },
@@ -187,6 +189,12 @@
 
   function update(dt) {
     elapsed += dt;
+    storm.flash = Math.max(0, storm.flash - dt);
+    storm.nextFlash -= dt;
+    if (storm.nextFlash <= 0) {
+      storm.flash = .16 + Math.random() * .12;
+      storm.nextFlash = 8 + Math.random() * 16;
+    }
     player.invincible = Math.max(0, player.invincible - dt);
     interactionCooldown = Math.max(0, interactionCooldown - dt);
     if (switchState && elapsed >= powerInterruption.nextAt && !powerInterruption.active) {
@@ -451,14 +459,27 @@
     ctx.strokeStyle = 'rgba(129,163,172,.12)';
     ctx.lineWidth = 1;
     const t = time * .00035;
-    for (let row = 0; row < 14; row++) {
-      const y = h * .12 + row * h * .065;
+    for (let row = 0; row < 18; row++) {
+      const y = h * .08 + row * h * .054;
       ctx.beginPath();
       for (let x = -40; x <= w + 40; x += 24) {
-        const wave = Math.sin(x * .018 + row * .9 + t) * (2 + row * .12);
+        const swell = Math.sin(x * .011 + row * .72 + t * 1.7) * (5 + row * .26);
+        const chop = Math.sin(x * .043 - t * 2.4 + row) * (2 + row * .08);
+        const wave = swell + chop;
         if (x === -40) ctx.moveTo(x, y + wave);
         else ctx.lineTo(x, y + wave);
       }
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = 'rgba(176,203,209,.12)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 10; i++) {
+      const y = h * .18 + i * h * .082;
+      const offset = (time * (.018 + i % 3 * .004) + i * 91) % 420;
+      ctx.beginPath();
+      ctx.moveTo(-100 + offset, y);
+      ctx.bezierCurveTo(w * .18 + offset, y - 18, w * .55 + offset, y + 16, w + 180 + offset, y - 8);
       ctx.stroke();
     }
 
@@ -663,6 +684,49 @@
       fog.addColorStop(1, 'rgba(92,111,117,0)');
       ctx.fillStyle = fog;
       ctx.fillRect(x - 260, y - 130, 520, 260);
+    }
+
+    function drawStormWeather(time) {
+      const t = time * .001;
+      ctx.save();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(174,194,199,.18)';
+      for (let i = 0; i < 150; i++) {
+        const seed = i * 91.73 + storm.rainSeed;
+        const x = ((seed - t * 420) % (w + 160) + w + 160) % (w + 160) - 80;
+        const y = ((seed * 1.37 + t * (720 + i % 7 * 38)) % (h + 120)) - 60;
+        const slant = 18 + i % 5 * 4;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - slant, y + 24 + i % 9 * 3);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = 'rgba(211,224,226,.09)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 26; i++) {
+        const x = ((i * 83 - t * 95) % (w + 300) + w + 300) % (w + 300) - 150;
+        const y = (i * 47 + t * 210) % (h + 80) - 40;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 75, y + 14);
+        ctx.stroke();
+      }
+
+      if (storm.flash > 0) {
+        ctx.fillStyle = `rgba(202,219,224,${storm.flash * .42})`;
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = `rgba(229,239,241,${storm.flash * .9})`;
+        ctx.lineWidth = 2;
+        const lx = w * (.56 + Math.random() * .28);
+        ctx.beginPath();
+        ctx.moveTo(lx, 0);
+        ctx.lineTo(lx - 34, h * .13);
+        ctx.lineTo(lx + 8, h * .14);
+        ctx.lineTo(lx - 52, h * .31);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -1124,6 +1188,7 @@
       drawPlayer(time);
       drawParticles();
       drawGameplayFog(time);
+      drawStormWeather(time);
       drawVignette(time);
     }
   }
