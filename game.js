@@ -272,22 +272,35 @@
   }
 
   function drawOcean(time) {
-    ctx.fillStyle = '#05080d';
+    const ocean = ctx.createLinearGradient(0, 0, 0, h);
+    ocean.addColorStop(0, '#07111a');
+    ocean.addColorStop(.55, '#0b1d28');
+    ocean.addColorStop(1, '#061016');
+    ctx.fillStyle = ocean;
     ctx.fillRect(0, 0, w, h);
-    const grid = 64;
-    const ox = ((-camera.x + w / 2) % grid + grid) % grid;
-    const oy = ((-camera.y + h / 2) % grid + grid) % grid;
-    ctx.strokeStyle = 'rgba(65,86,96,.09)';
+
+    ctx.strokeStyle = 'rgba(129,163,172,.12)';
     ctx.lineWidth = 1;
-    for (let x = ox; x < w; x += grid) {
-      ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke();
+    const t = time * .00035;
+    for (let row = 0; row < 14; row++) {
+      const y = h * .12 + row * h * .065;
+      ctx.beginPath();
+      for (let x = -40; x <= w + 40; x += 24) {
+        const wave = Math.sin(x * .018 + row * .9 + t) * (2 + row * .12);
+        if (x === -40) ctx.moveTo(x, y + wave);
+        else ctx.lineTo(x, y + wave);
+      }
+      ctx.stroke();
     }
-    for (let y = oy; y < w; y += grid) {
-      ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
-    }
-    ctx.fillStyle = '#091219';
+
+    const islandX = w / 2 + lighthouse.x - camera.x;
+    const islandY = h / 2 + lighthouse.y - camera.y;
+    const glow = ctx.createRadialGradient(islandX, islandY, 120, islandX, islandY, 470);
+    glow.addColorStop(0, 'rgba(231,168,63,.045)');
+    glow.addColorStop(1, 'rgba(231,168,63,0)');
+    ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(w/2 + lighthouse.x-camera.x, h/2 + lighthouse.y-camera.y, 430, 0, Math.PI*2);
+    ctx.arc(islandX, islandY, 470, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -486,29 +499,43 @@
     const p = worldToScreen(lighthouse.x, lighthouse.y);
     ctx.save();
     ctx.translate(p.x, p.y);
-    ctx.fillStyle = '#101820';
-    ctx.strokeStyle = '#26343b';
-    ctx.lineWidth = 3;
+    ctx.fillStyle = '#253036';
+    ctx.strokeStyle = '#647178';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(0, 18, 250, 175, -.08, 0, Math.PI*2);
+    ctx.ellipse(0, 18, 285, 190, -.08, 0, Math.PI*2);
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#151c21';
+    ctx.fillStyle = '#303a40';
     ctx.beginPath();
-    ctx.ellipse(-15, 8, 210, 140, -.08, 0, Math.PI*2);
+    ctx.ellipse(-15, 8, 250, 158, -.08, 0, Math.PI*2);
     ctx.fill();
 
-    ctx.fillStyle = '#090e13';
-    ctx.fillRect(-34, -78, 68, 78);
-    ctx.fillStyle = '#151a1d';
+    ctx.fillStyle = '#3b454a';
+    ctx.beginPath();
+    ctx.moveTo(-42, -4);
+    ctx.lineTo(-34, -78);
+    ctx.lineTo(34, -78);
+    ctx.lineTo(42, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#0d1318';
+    ctx.fillRect(-34, -78, 68, 74);
+    ctx.fillStyle = '#252e34';
     ctx.beginPath(); ctx.moveTo(-46,-78); ctx.lineTo(46,-78); ctx.lineTo(34,-96); ctx.lineTo(-34,-96); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#e7a83f';
     ctx.shadowColor = '#e7a83f';
     ctx.shadowBlur = 18;
     ctx.fillRect(-20,-84,40,14);
     ctx.shadowBlur = 0;
-    ctx.fillStyle = '#26343b';
+    ctx.fillStyle = '#59666c';
     ctx.fillRect(-12,-104,24,8);
     ctx.fillRect(-4,-122,8,18);
+
+    ctx.fillStyle = '#2b353b';
+    ctx.fillRect(-24, -52, 48, 3);
+    ctx.fillRect(-24, -28, 48, 3);
+    ctx.fillStyle = '#10171c';
+    ctx.fillRect(-9, -42, 18, 38);
     ctx.fillStyle = switchState ? '#e7a83f' : '#8a3c35';
     ctx.shadowColor = switchState ? '#e7a83f' : 'transparent';
     ctx.shadowBlur = switchState ? 14 : 0;
@@ -798,10 +825,10 @@
   }
 
   function drawVignette(time) {
-    const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.18,w/2,h/2,Math.max(w,h)*.68);
+    const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.28,w/2,h/2,Math.max(w,h)*.72);
     g.addColorStop(0,'rgba(5,8,13,0)');
-    g.addColorStop(.65,'rgba(5,8,13,.18)');
-    g.addColorStop(1,'rgba(0,0,0,.86)');
+    g.addColorStop(.72,'rgba(5,8,13,.08)');
+    g.addColorStop(1,'rgba(0,0,0,.58)');
     ctx.fillStyle=g;
     ctx.fillRect(0,0,w,h);
     ctx.fillStyle=`rgba(110,130,137,${.018+Math.sin(time*.001)*.008})`;
