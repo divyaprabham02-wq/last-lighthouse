@@ -22,4 +22,6 @@ Activate the lighthouse switch and maintain the beam for 90 seconds to complete 
 
 The lighthouse area is periodically crossed by thick, slowly moving fog. The fog reduces visibility and becomes more noticeable around the beacon.
 
+Two mysterious shadow figures approach from opposite directions: one moves slowly from the northwest, while the faster one emerges later from the southeast.
+
 A single slow-moving mysterious shadow figure emerges after the first watch and approaches the lighthouse. Its presence is revealed only at close range, and it drains the keeper's health if it reaches the beacon.
