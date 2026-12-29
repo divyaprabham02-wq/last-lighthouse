@@ -66,6 +66,19 @@ body.menu-open #crosshair { display: none; }
   background: rgba(5,8,13,.55);
 }
 
+.hud-data { justify-self:end; min-width:250px; text-align:right; }
+.hud-data #objective { display:inline-block; }
+.hud-data-row {
+  display:flex;
+  justify-content:flex-end;
+  gap:14px;
+  margin-top:8px;
+  color:#59666c;
+  font-size:8px;
+  letter-spacing:.12em;
+}
+.hud-data-row b { color:var(--bone); font-weight:600; }
+
 #crosshair {
   position:absolute;
   width:10px;

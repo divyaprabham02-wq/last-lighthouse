@@ -26,6 +26,9 @@
   const objective = document.getElementById('objective');
   const phaseLabel = document.getElementById('phase-label');
   const crosshair = document.getElementById('crosshair');
+  const hudLevel = document.getElementById('hud-level');
+  const hudTime = document.getElementById('hud-time');
+  const hudScore = document.getElementById('hud-score');
 
   let w = 0, h = 0, dpr = 1, running = false, lastTime = 0;
   let keys = {}, mouse = { x: 0, y: 0, down: false };
@@ -64,6 +67,7 @@
   let hazardsActive = true;
   let sunrisePhase = false;
   let sunriseProgress = 0;
+  let playerScore = 0;
   const controlSwitches = [
     { x: 110, y: -145, radius: 38, label: 'A', active: false },
     { x: -135, y: -120, radius: 38, label: 'B', active: false },
@@ -121,6 +125,7 @@
     hazardsActive = true;
     sunrisePhase = false;
     sunriseProgress = 0;
+    playerScore = 0;
     controlSequence = [];
     controlSwitches.forEach(item => item.active = false);
     repairSwitches.forEach(repair => repair.repaired = false);
@@ -169,10 +174,105 @@
     messageTimer = duration;
   }
 
+  let audioContext = null;
+  let audioMaster = null;
+  let ambientGain = null;
+  let ambientNodes = [];
+
+  function ensureAudio() {
+    if (audioContext) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    audioContext = new AudioCtx();
+    audioMaster = audioContext.createGain();
+    audioMaster.gain.value = .28;
+    audioMaster.connect(audioContext.destination);
+    ambientGain = audioContext.createGain();
+    ambientGain.gain.value = .16;
+    ambientGain.connect(audioMaster);
+
+    const oceanBuffer = createNoiseBuffer(3);
+    const oceanSource = audioContext.createBufferSource();
+    oceanSource.buffer = oceanBuffer;
+    oceanSource.loop = true;
+    const oceanFilter = audioContext.createBiquadFilter();
+    oceanFilter.type = 'lowpass';
+    oceanFilter.frequency.value = 420;
+    const oceanGain = audioContext.createGain();
+    oceanGain.gain.value = .75;
+    oceanSource.connect(oceanFilter).connect(oceanGain).connect(ambientGain);
+    oceanSource.start();
+
+    const windSource = audioContext.createBufferSource();
+    windSource.buffer = createNoiseBuffer(2);
+    windSource.loop = true;
+    const windFilter = audioContext.createBiquadFilter();
+    windFilter.type = 'bandpass';
+    windFilter.frequency.value = 780;
+    windFilter.Q.value = .55;
+    const windGain = audioContext.createGain();
+    windGain.gain.value = .16;
+    windSource.connect(windFilter).connect(windGain).connect(ambientGain);
+    windSource.start();
+    ambientNodes.push(oceanSource, windSource);
+  }
+
+  function createNoiseBuffer(seconds) {
+    const length = audioContext.sampleRate * seconds;
+    const buffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
+    const data = buffer.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + .02 * white) / 1.02;
+      data[i] = last * 3.5;
+    }
+    return buffer;
+  }
+
+  function playTone(frequency, duration, type = 'sine', volume = .12, slideTo = frequency) {
+    ensureAudio();
+    if (!audioContext) return;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), audioContext.currentTime + duration);
+    gain.gain.setValueAtTime(volume, audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001, audioContext.currentTime + duration);
+    oscillator.connect(gain).connect(audioMaster);
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + duration);
+  }
+
+  function playLightningSound() {
+    ensureAudio();
+    if (!audioContext) return;
+    const source = audioContext.createBufferSource();
+    source.buffer = createNoiseBuffer(.8);
+    const filter = audioContext.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 180;
+    const gain = audioContext.createGain();
+    gain.gain.setValueAtTime(.32, audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001, audioContext.currentTime + .8);
+    source.connect(filter).connect(gain).connect(audioMaster);
+    source.start();
+  }
+
+  function playInteractionSound(success = true) {
+    playTone(success ? 520 : 170, .16, 'square', .07, success ? 760 : 90);
+  }
+
   function updateHud() {
     healthFill.style.width = `${Math.max(0, health)}%`;
     lightFill.style.width = `${Math.max(0, beamCharge)}%`;
     lightFill.style.background = beamOverheated ? '#bd3d35' : '';
+    hudLevel.textContent = String(
+      selectedLevel === 'easy' ? 1 : selectedLevel === 'normal' ? 2 : 3
+    ).padStart(2, '0');
+    hudTime.textContent = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(Math.floor(elapsed % 60)).padStart(2, '0')}`;
+    hudScore.textContent = String(Math.floor(playerScore)).padStart(6, '0');
     fuelCount.textContent = `${fuel} / 3 FUEL CELLS`;
     fuelIcons.forEach((el, i) => el.classList.toggle('filled', i < fuel));
     objective.textContent = sunrisePhase
@@ -228,12 +328,14 @@
 
   function update(dt) {
     elapsed += dt;
+    playerScore += dt * (sunrisePhase ? 18 : 10);
     combinedThreatLevel = Math.min(1, elapsed / FIRST_LEVEL_DURATION);
     storm.flash = Math.max(0, storm.flash - dt);
     storm.nextFlash -= dt;
     if (storm.nextFlash <= 0) {
       storm.flash = .16 + Math.random() * .12;
       storm.nextFlash = 8 + Math.random() * 16;
+      playLightningSound();
     }
     player.invincible = Math.max(0, player.invincible - dt);
     interactionCooldown = Math.max(0, interactionCooldown - dt);
@@ -329,6 +431,7 @@
         sunrisePhase = true;
         sunriseProgress = 0;
         showMessage('STORM ENDED — HOLD THE RESTORED BEAM UNTIL SUNRISE', 3);
+        playerScore += 500;
       }
     }
 
@@ -337,7 +440,10 @@
         && !powerInterruption.active && beamCharge > 0 && flashlight;
       if (sunrisePowerStable) {
         sunriseProgress += dt;
-        if (sunriseProgress >= SUNRISE_DURATION) end(true);
+        if (sunriseProgress >= SUNRISE_DURATION) {
+          playerScore += 1000;
+          end(true);
+        }
       } else if (sunriseProgress > 0) {
         showMessage('SUNRISE HOLD BROKEN — KEEP THE BEAM POWERED', .6);
       }
@@ -520,6 +626,7 @@
   function toggleSwitch() {
     switchState = !switchState;
     showMessage(switchState ? 'SWITCH ACTIVATED — BEAM RESTORED' : 'SWITCH DEACTIVATED');
+    playInteractionSound(switchState);
     if (!switchState) beamSurvivalTime = 0;
     for (let i = 0; i < 18; i++) {
       particles.push({
@@ -535,6 +642,7 @@
     beamCharge = 100;
     beamOverheated = false;
     showMessage('RECHARGE COMPLETE — LIGHTHOUSE ENERGY RESTORED');
+    playInteractionSound(true);
     for (let i = 0; i < 26; i++) {
       const angle = (i / 26) * Math.PI * 2;
       particles.push({
@@ -552,6 +660,7 @@
       if (control.label === expected) {
         control.active = true;
         controlSequence.push(control.label);
+        playInteractionSound(true);
         showMessage(controlSequence.length === 3
           ? 'CONTROL SEQUENCE COMPLETE — FINAL SYSTEMS ONLINE'
           : `CONTROL ${control.label} ACCEPTED — NEXT ${requiredControlSequence[controlSequence.length]}`);
@@ -559,6 +668,7 @@
         controlSequence = [];
         controlSwitches.forEach(item => item.active = false);
         showMessage(`SEQUENCE RESET — BEGIN WITH ${requiredControlSequence[0]}`);
+        playInteractionSound(false);
       }
     }
   }
@@ -1378,6 +1488,10 @@
   window.addEventListener('mouseup', () => mouse.down=false);
   window.addEventListener('blur', () => { keys={};mouse.down=false; });
   startButton.addEventListener('click', start);
+  startButton.addEventListener('click', () => {
+    ensureAudio();
+    if (audioContext && audioContext.state === 'suspended') audioContext.resume();
+  });
   restartButton.addEventListener('click', start);
   victoryRestart.addEventListener('click', start);
   victoryMenu.addEventListener('click', showMainMenu);

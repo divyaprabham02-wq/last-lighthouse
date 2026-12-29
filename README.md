@@ -46,6 +46,8 @@ The final challenge combines all hazards: dense fog, heavy storm rain and lightn
 
 The final objective requires activating three lighthouse control switches in the correct sequence: **A → C → B**. An incorrect switch resets the sequence.
 
+The complete HUD shows health, lighthouse energy, level, survival time, and score. Browser-generated audio provides ocean ambience, wind, storm lightning, and interaction effects.
+
 After surviving the storm, players must maintain the restored lighthouse beam through the 75-second sunrise phase while carefully managing remaining energy.
 
 A single slow-moving mysterious shadow figure emerges after the first watch and approaches the lighthouse. Its presence is revealed only at close range, and it drains the keeper's health if it reaches the beacon.
