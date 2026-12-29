@@ -117,12 +117,32 @@
       </div>
     </section>
 
-    <section id="end-screen" class="overlay hidden">
+    <section id="victory-screen" class="overlay result-screen victory-screen hidden">
+      <div class="result-rays"></div>
       <div class="title-block">
-        <p id="end-eyebrow" class="eyebrow">THE SEA HAS CLAIMED YOU</p>
+        <p class="eyebrow">FINAL TRANSMISSION / COMPLETE</p>
+        <div class="result-emblem">✦</div>
+        <h1>DAWN<br><span>RETURNED</span></h1>
+        <p class="intro">The restored beacon carried the lighthouse through the storm. At sunrise, the sea is still dark—but no longer alone.</p>
+        <div class="result-actions">
+          <button id="victory-restart">PLAY AGAIN <span>↻</span></button>
+          <button id="victory-menu" class="secondary-button">MAIN MENU <span>⌂</span></button>
+        </div>
+      </div>
+      <div class="result-stamp">BEACON SECURED<br><strong>06:00</strong></div>
+    </section>
+
+    <section id="gameover-screen" class="overlay result-screen gameover-screen hidden">
+      <div class="result-grain"></div>
+      <div class="title-block">
+        <p class="eyebrow">FINAL TRANSMISSION / LOST</p>
+        <div class="result-emblem">×</div>
         <h1 id="end-title">LOST<br><span>TO THE DARK</span></h1>
         <p id="end-copy" class="intro"></p>
-        <button id="restart-button">TRY AGAIN <span>↻</span></button>
+        <div class="result-actions">
+          <button id="restart-button">RESTART CHALLENGE <span>↻</span></button>
+          <button id="gameover-menu" class="secondary-button">MAIN MENU <span>⌂</span></button>
+        </div>
       </div>
     </section>
 

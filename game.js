@@ -2,9 +2,13 @@
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const startScreen = document.getElementById('start-screen');
-  const endScreen = document.getElementById('end-screen');
+  const victoryScreen = document.getElementById('victory-screen');
+  const gameoverScreen = document.getElementById('gameover-screen');
   const startButton = document.getElementById('start-button');
   const restartButton = document.getElementById('restart-button');
+  const victoryRestart = document.getElementById('victory-restart');
+  const victoryMenu = document.getElementById('victory-menu');
+  const gameoverMenu = document.getElementById('gameover-menu');
   const instructionsButton = document.getElementById('instructions-button');
   const levelsButton = document.getElementById('levels-button');
   const exitButton = document.getElementById('exit-button');
@@ -136,7 +140,8 @@
     document.body.classList.remove('menu-open');
     document.getElementById('game-shell').classList.add('playing');
     startScreen.classList.add('hidden');
-    endScreen.classList.add('hidden');
+    victoryScreen.classList.add('hidden');
+    gameoverScreen.classList.add('hidden');
     crosshair.style.display = 'block';
     lastTime = performance.now();
     requestAnimationFrame(loop);
@@ -147,12 +152,15 @@
     document.body.classList.remove('menu-open');
     document.getElementById('game-shell').classList.remove('playing');
     crosshair.style.display = 'none';
-    document.getElementById('end-eyebrow').textContent = win ? 'SUNRISE HAS ARRIVED' : 'THE SEA HAS CLAIMED YOU';
-    document.getElementById('end-title').innerHTML = win ? 'DAWN<br><span>RETURNED</span>' : 'LOST<br><span>TO THE DARK</span>';
-    document.getElementById('end-copy').textContent = win
-      ? 'The restored beacon carried the lighthouse through the storm. Dawn reveals a sea still dark, but no longer alone.'
-      : 'You vanished in the black water. The lighthouse continues to turn, alone.';
-    endScreen.classList.remove('hidden');
+    if (win) {
+      victoryScreen.classList.remove('hidden');
+      gameoverScreen.classList.add('hidden');
+    } else {
+      gameoverScreen.classList.remove('hidden');
+      victoryScreen.classList.add('hidden');
+      document.getElementById('end-copy').textContent =
+        'The beam went dark. The lighthouse continues to turn, alone, while the sea waits beneath the storm.';
+    }
   }
 
   function showMessage(text, duration = 2.2) {
@@ -1371,6 +1379,9 @@
   window.addEventListener('blur', () => { keys={};mouse.down=false; });
   startButton.addEventListener('click', start);
   restartButton.addEventListener('click', start);
+  victoryRestart.addEventListener('click', start);
+  victoryMenu.addEventListener('click', showMainMenu);
+  gameoverMenu.addEventListener('click', showMainMenu);
   instructionsButton.addEventListener('click', () => showMenuPanel(instructionsPanel));
   levelsButton.addEventListener('click', () => showMenuPanel(levelsPanel));
   exitButton.addEventListener('click', () => showMenuPanel(exitPanel));
@@ -1392,6 +1403,10 @@
   function showMainMenu() {
     menuPanels.forEach(item => item.classList.add('hidden'));
     mainMenu.classList.remove('hidden');
+    startScreen.classList.remove('hidden');
+    victoryScreen.classList.add('hidden');
+    gameoverScreen.classList.add('hidden');
+    document.body.classList.add('menu-open');
   }
 
   resize();
