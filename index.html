@@ -35,14 +35,74 @@
     <div id="crosshair"></div>
     <div id="message" role="status"></div>
 
-    <section id="start-screen" class="overlay">
-      <div class="title-block">
-        <p class="eyebrow">AN ISOLATED LIGHTHOUSE SURVIVAL GAME</p>
-        <h1>LAST<br><span>LIGHTHOUSE</span></h1>
-        <p class="intro">The sea has swallowed every other beacon. Keep the light alive until the relief ship arrives.</p>
-        <button id="start-button">ENTER THE DARK <span>→</span></button>
-        <p class="controls">WASD / ARROWS — MOVE &nbsp;·&nbsp; MOUSE — AIM &nbsp;·&nbsp; HOLD CLICK — FLASHLIGHT</p>
+    <section id="start-screen" class="overlay menu-overlay">
+      <div class="menu-atmosphere">
+        <div class="menu-rule"></div>
+        <p class="menu-kicker">COASTAL SIGNAL NO. 07 <span>OFFLINE</span></p>
       </div>
+
+      <div id="main-menu" class="menu-layout">
+        <div class="title-block">
+          <p class="eyebrow">AN ISOLATED LIGHTHOUSE SURVIVAL GAME</p>
+          <h1>LAST<br><span>LIGHTHOUSE</span></h1>
+          <p class="intro">The sea has swallowed every other beacon. Keep the light alive until the relief ship arrives.</p>
+        </div>
+
+        <nav class="menu-actions" aria-label="Main menu">
+          <button class="menu-button primary" id="start-button">
+            <span class="menu-number">01</span><span class="menu-label">PLAY</span><span class="menu-arrow">→</span>
+          </button>
+          <button class="menu-button" id="instructions-button">
+            <span class="menu-number">02</span><span class="menu-label">INSTRUCTIONS</span><span class="menu-arrow">→</span>
+          </button>
+          <button class="menu-button" id="levels-button">
+            <span class="menu-number">03</span><span class="menu-label">LEVEL SELECTION</span><span class="menu-arrow">→</span>
+          </button>
+          <button class="menu-button danger" id="exit-button">
+            <span class="menu-number">04</span><span class="menu-label">EXIT</span><span class="menu-arrow">×</span>
+          </button>
+        </nav>
+      </div>
+
+      <section id="instructions-panel" class="menu-panel hidden" aria-labelledby="instructions-title">
+        <button class="back-button" data-back>← MAIN MENU</button>
+        <p class="eyebrow">FIELD MANUAL / 01</p>
+        <h2 id="instructions-title">STAY <span>IN THE LIGHT</span></h2>
+        <div class="instruction-grid">
+          <div><strong>MOVE</strong><p>Use <b>WASD</b> or the arrow keys to navigate the island.</p></div>
+          <div><strong>AIM</strong><p>Move the mouse to direct your flashlight and survey the dark.</p></div>
+          <div><strong>DEFEND</strong><p>Hold <b>left mouse</b> to expose creatures to the beam.</p></div>
+          <div><strong>SURVIVE</strong><p>Recover 3 fuel cells, then return to the lighthouse beacon.</p></div>
+        </div>
+      </section>
+
+      <section id="levels-panel" class="menu-panel hidden" aria-labelledby="levels-title">
+        <button class="back-button" data-back>← MAIN MENU</button>
+        <p class="eyebrow">SIGNAL STRENGTH / SELECT NIGHT</p>
+        <h2 id="levels-title">CHOOSE <span>THE DARK</span></h2>
+        <div class="level-grid">
+          <button class="level-card selected" data-level="easy">
+            <span class="level-index">01</span><strong>FIRST WATCH</strong>
+            <small>Fewer creatures · longer respite</small>
+          </button>
+          <button class="level-card" data-level="normal">
+            <span class="level-index">02</span><strong>BLACK SEA</strong>
+            <small>Standard survival · rising threat</small>
+          </button>
+          <button class="level-card" data-level="hard">
+            <span class="level-index">03</span><strong>NO LIGHT</strong>
+            <small>Relentless creatures · limited recovery</small>
+          </button>
+        </div>
+      </section>
+
+      <section id="exit-panel" class="menu-panel exit-panel hidden">
+        <p class="eyebrow">CONNECTION TERMINATED</p>
+        <h2>THE DARK <span>WAITS</span></h2>
+        <p class="intro">Close this tab to leave the lighthouse. The beacon will keep turning.</p>
+        <button id="return-button" class="back-button">← RETURN TO MENU</button>
+      </section>
+
       <div class="dossier">
         <span>FINAL TRANSMISSION</span>
         <p>“There are things beneath the waves. They fear the beam, but they do not fear the dark.”</p>

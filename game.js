@@ -5,6 +5,15 @@
   const endScreen = document.getElementById('end-screen');
   const startButton = document.getElementById('start-button');
   const restartButton = document.getElementById('restart-button');
+  const instructionsButton = document.getElementById('instructions-button');
+  const levelsButton = document.getElementById('levels-button');
+  const exitButton = document.getElementById('exit-button');
+  const returnButton = document.getElementById('return-button');
+  const mainMenu = document.getElementById('main-menu');
+  const instructionsPanel = document.getElementById('instructions-panel');
+  const levelsPanel = document.getElementById('levels-panel');
+  const exitPanel = document.getElementById('exit-panel');
+  const menuPanels = [instructionsPanel, levelsPanel, exitPanel];
   const messageEl = document.getElementById('message');
   const healthFill = document.getElementById('health-fill');
   const lightFill = document.getElementById('light-fill');
@@ -22,6 +31,14 @@
   let camera = { x: 0, y: 0 };
   let spawnTimer = 0, nextPickupId = 0;
   let worldSeed = 1;
+  let selectedLevel = 'normal';
+  let levelConfig = {
+    easy: { spawnDelay: 6.2, enemySpeed: .78, damage: 12 },
+    normal: { spawnDelay: 5.2, enemySpeed: 1, damage: 16 },
+    hard: { spawnDelay: 3.4, enemySpeed: 1.28, damage: 22 }
+  };
+
+  document.body.classList.add('menu-open');
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -59,6 +76,7 @@
   function start() {
     reset();
     running = true;
+    document.body.classList.remove('menu-open');
     startScreen.classList.add('hidden');
     endScreen.classList.add('hidden');
     crosshair.style.display = 'block';
@@ -68,6 +86,7 @@
 
   function end(win) {
     running = false;
+    document.body.classList.remove('menu-open');
     crosshair.style.display = 'none';
     document.getElementById('end-eyebrow').textContent = win ? 'THE RELIEF SHIP HAS ARRIVED' : 'THE SEA HAS CLAIMED YOU';
     document.getElementById('end-title').innerHTML = win ? 'LIGHT<br><span>RETURNED</span>' : 'LOST<br><span>TO THE DARK</span>';
@@ -100,7 +119,7 @@
       x: player.x + Math.cos(angle) * radius,
       y: player.y + Math.sin(angle) * radius,
       radius: 18,
-      speed: 38 + Math.random() * 24,
+      speed: (38 + Math.random() * 24) * levelConfig[selectedLevel].enemySpeed,
       phase: Math.random() * 10,
       health: 2
     });
@@ -141,7 +160,7 @@
     spawnTimer -= dt;
     if (spawnTimer <= 0 && elapsed > 8) {
       spawnEnemy();
-      spawnTimer = Math.max(1.6, 5.2 - elapsed * .025);
+    spawnTimer = Math.max(1.2, levelConfig[selectedLevel].spawnDelay - elapsed * .025);
     }
 
     pickups.forEach(p => p.phase += dt);
@@ -169,7 +188,7 @@
       const d = distance(e, player);
       if (d < e.radius + player.radius) {
         if (player.invincible <= 0) {
-          health -= 16;
+          health -= levelConfig[selectedLevel].damage;
           player.invincible = .65;
           showMessage('THE DARK TOUCHES YOU');
           updateHud();
@@ -384,6 +403,28 @@
   window.addEventListener('blur', () => { keys={};mouse.down=false; });
   startButton.addEventListener('click', start);
   restartButton.addEventListener('click', start);
+  instructionsButton.addEventListener('click', () => showMenuPanel(instructionsPanel));
+  levelsButton.addEventListener('click', () => showMenuPanel(levelsPanel));
+  exitButton.addEventListener('click', () => showMenuPanel(exitPanel));
+  returnButton.addEventListener('click', showMainMenu);
+  document.querySelectorAll('[data-back]').forEach(button => button.addEventListener('click', showMainMenu));
+  document.querySelectorAll('[data-level]').forEach(button => {
+    button.addEventListener('click', () => {
+      selectedLevel = button.dataset.level;
+      document.querySelectorAll('[data-level]').forEach(card => card.classList.toggle('selected', card === button));
+    });
+  });
+
+  function showMenuPanel(panel) {
+    mainMenu.classList.add('hidden');
+    menuPanels.forEach(item => item.classList.add('hidden'));
+    panel.classList.remove('hidden');
+  }
+
+  function showMainMenu() {
+    menuPanels.forEach(item => item.classList.add('hidden'));
+    mainMenu.classList.remove('hidden');
+  }
 
   resize();
   reset();
