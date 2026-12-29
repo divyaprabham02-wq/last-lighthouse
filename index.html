@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#05080d">
+  <title>Last Lighthouse</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="game" aria-label="Last Lighthouse game area"></canvas>
+
+    <section id="hud" aria-label="Game status">
+      <div class="hud-brand">
+        <span class="brand-mark"></span>
+        <div>
+          <strong>LAST LIGHTHOUSE</strong>
+          <small id="phase-label">NIGHT 01 — THE BLACK SEA</small>
+        </div>
+      </div>
+      <div class="vitals">
+        <div class="meter-block">
+          <label>HEALTH</label>
+          <div class="meter"><i id="health-fill"></i></div>
+        </div>
+        <div class="meter-block">
+          <label>LIGHT</label>
+          <div class="meter light"><i id="light-fill"></i></div>
+        </div>
+      </div>
+      <div id="objective">FIND THE FUEL CELLS</div>
+    </section>
+
+    <div id="crosshair"></div>
+    <div id="message" role="status"></div>
+
+    <section id="start-screen" class="overlay">
+      <div class="title-block">
+        <p class="eyebrow">AN ISOLATED LIGHTHOUSE SURVIVAL GAME</p>
+        <h1>LAST<br><span>LIGHTHOUSE</span></h1>
+        <p class="intro">The sea has swallowed every other beacon. Keep the light alive until the relief ship arrives.</p>
+        <button id="start-button">ENTER THE DARK <span>→</span></button>
+        <p class="controls">WASD / ARROWS — MOVE &nbsp;·&nbsp; MOUSE — AIM &nbsp;·&nbsp; HOLD CLICK — FLASHLIGHT</p>
+      </div>
+      <div class="dossier">
+        <span>FINAL TRANSMISSION</span>
+        <p>“There are things beneath the waves. They fear the beam, but they do not fear the dark.”</p>
+      </div>
+    </section>
+
+    <section id="end-screen" class="overlay hidden">
+      <div class="title-block">
+        <p id="end-eyebrow" class="eyebrow">THE SEA HAS CLAIMED YOU</p>
+        <h1 id="end-title">LOST<br><span>TO THE DARK</span></h1>
+        <p id="end-copy" class="intro"></p>
+        <button id="restart-button">TRY AGAIN <span>↻</span></button>
+      </div>
+    </section>
+
+    <div id="inventory">
+      <span id="fuel-count">0 / 3 FUEL CELLS</span>
+      <div id="fuel-icons"><i></i><i></i><i></i></div>
+    </div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>

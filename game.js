@@ -1,0 +1,391 @@
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const startScreen = document.getElementById('start-screen');
+  const endScreen = document.getElementById('end-screen');
+  const startButton = document.getElementById('start-button');
+  const restartButton = document.getElementById('restart-button');
+  const messageEl = document.getElementById('message');
+  const healthFill = document.getElementById('health-fill');
+  const lightFill = document.getElementById('light-fill');
+  const fuelCount = document.getElementById('fuel-count');
+  const fuelIcons = [...document.querySelectorAll('#fuel-icons i')];
+  const objective = document.getElementById('objective');
+  const phaseLabel = document.getElementById('phase-label');
+  const crosshair = document.getElementById('crosshair');
+
+  let w = 0, h = 0, dpr = 1, running = false, lastTime = 0;
+  let keys = {}, mouse = { x: 0, y: 0, down: false };
+  let player, enemies = [], pickups = [], particles = [], ripples = [];
+  let fuel = 0, health = 100, beamCharge = 100, elapsed = 0, messageTimer = 0;
+  let lighthouse = { x: 0, y: 0 };
+  let camera = { x: 0, y: 0 };
+  let spawnTimer = 0, nextPickupId = 0;
+  let worldSeed = 1;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function reset() {
+    lighthouse = { x: 0, y: 0 };
+    player = { x: 180, y: 70, radius: 13, angle: 0, speed: 155, invincible: 0 };
+    enemies = [];
+    pickups = [];
+    particles = [];
+    ripples = [];
+    fuel = 0;
+    health = 100;
+    beamCharge = 100;
+    elapsed = 0;
+    spawnTimer = 4;
+    nextPickupId = 0;
+    worldSeed = Math.random() * 100;
+    const spots = [
+      { x: -360, y: -210 }, { x: 330, y: -250 }, { x: 390, y: 260 },
+      { x: -250, y: 330 }
+    ];
+    spots.forEach((p, i) => pickups.push({ ...p, id: i, phase: i * 1.7 }));
+    camera.x = player.x;
+    camera.y = player.y;
+    updateHud();
+  }
+
+  function start() {
+    reset();
+    running = true;
+    startScreen.classList.add('hidden');
+    endScreen.classList.add('hidden');
+    crosshair.style.display = 'block';
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  function end(win) {
+    running = false;
+    crosshair.style.display = 'none';
+    document.getElementById('end-eyebrow').textContent = win ? 'THE RELIEF SHIP HAS ARRIVED' : 'THE SEA HAS CLAIMED YOU';
+    document.getElementById('end-title').innerHTML = win ? 'LIGHT<br><span>RETURNED</span>' : 'LOST<br><span>TO THE DARK</span>';
+    document.getElementById('end-copy').textContent = win
+      ? 'The beacon burns again. Somewhere beyond the fog, another soul sees the way home.'
+      : 'You vanished in the black water. The lighthouse continues to turn, alone.';
+    endScreen.classList.remove('hidden');
+  }
+
+  function showMessage(text, duration = 2.2) {
+    messageEl.textContent = text;
+    messageEl.classList.add('show');
+    messageTimer = duration;
+  }
+
+  function updateHud() {
+    healthFill.style.width = `${Math.max(0, health)}%`;
+    lightFill.style.width = `${Math.max(0, beamCharge)}%`;
+    fuelCount.textContent = `${fuel} / 3 FUEL CELLS`;
+    fuelIcons.forEach((el, i) => el.classList.toggle('filled', i < fuel));
+    objective.textContent = fuel < 3 ? 'FIND THE FUEL CELLS' : 'RETURN TO THE LIGHTHOUSE';
+  }
+
+  function distance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+  function spawnEnemy() {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = Math.max(w, h) * .55 + 80;
+    enemies.push({
+      x: player.x + Math.cos(angle) * radius,
+      y: player.y + Math.sin(angle) * radius,
+      radius: 18,
+      speed: 38 + Math.random() * 24,
+      phase: Math.random() * 10,
+      health: 2
+    });
+  }
+
+  function update(dt) {
+    elapsed += dt;
+    player.invincible = Math.max(0, player.invincible - dt);
+    if (messageTimer > 0) {
+      messageTimer -= dt;
+      if (messageTimer <= 0) messageEl.classList.remove('show');
+    }
+
+    let dx = 0, dy = 0;
+    if (keys.w || keys.arrowup) dy -= 1;
+    if (keys.s || keys.arrowdown) dy += 1;
+    if (keys.a || keys.arrowleft) dx -= 1;
+    if (keys.d || keys.arrowright) dx += 1;
+    if (dx || dy) {
+      const len = Math.hypot(dx, dy);
+      dx /= len; dy /= len;
+      player.x += dx * player.speed * dt;
+      player.y += dy * player.speed * dt;
+    }
+
+    const worldMouseX = mouse.x + camera.x - w / 2;
+    const worldMouseY = mouse.y + camera.y - h / 2;
+    player.angle = Math.atan2(worldMouseY - player.y, worldMouseX - player.x);
+    const flashlight = mouse.down && beamCharge > 0;
+    if (flashlight) beamCharge = Math.max(0, beamCharge - dt * 7);
+    else beamCharge = Math.min(100, beamCharge + dt * 2);
+
+    const targetCameraX = player.x;
+    const targetCameraY = player.y;
+    camera.x += (targetCameraX - camera.x) * Math.min(1, dt * 5);
+    camera.y += (targetCameraY - camera.y) * Math.min(1, dt * 5);
+
+    spawnTimer -= dt;
+    if (spawnTimer <= 0 && elapsed > 8) {
+      spawnEnemy();
+      spawnTimer = Math.max(1.6, 5.2 - elapsed * .025);
+    }
+
+    pickups.forEach(p => p.phase += dt);
+    for (let i = pickups.length - 1; i >= 0; i--) {
+      const p = pickups[i];
+      if (distance(player, p) < 32) {
+        fuel++;
+        pickups.splice(i, 1);
+        showMessage(fuel === 3 ? 'ALL CELLS RECOVERED — RETURN TO THE BEAM' : `FUEL CELL RECOVERED  ${fuel} / 3`);
+        updateHud();
+        for (let n = 0; n < 18; n++) particles.push({
+          x: p.x, y: p.y, vx: (Math.random()-.5)*90, vy:(Math.random()-.5)*90,
+          life:.8, color:'#e7a83f'
+        });
+      }
+    }
+
+    if (fuel >= 3 && distance(player, lighthouse) < 58) end(true);
+
+    enemies.forEach(e => {
+      const a = Math.atan2(player.y - e.y, player.x - e.x);
+      e.phase += dt;
+      e.x += Math.cos(a) * e.speed * dt;
+      e.y += Math.sin(a) * e.speed * dt;
+      const d = distance(e, player);
+      if (d < e.radius + player.radius) {
+        if (player.invincible <= 0) {
+          health -= 16;
+          player.invincible = .65;
+          showMessage('THE DARK TOUCHES YOU');
+          updateHud();
+          if (health <= 0) end(false);
+        }
+      }
+      if (flashlight) {
+        const rel = Math.atan2(e.y - player.y, e.x - player.x);
+        let diff = Math.abs(Math.atan2(Math.sin(rel - player.angle), Math.cos(rel - player.angle)));
+        if (diff < .38 && d < 340) {
+          e.health -= dt * 3;
+          if (e.health <= 0) {
+            for (let n = 0; n < 12; n++) particles.push({
+              x:e.x,y:e.y,vx:(Math.random()-.5)*70,vy:(Math.random()-.5)*70,life:.7,color:'#6d7c82'
+            });
+          }
+        }
+      }
+    });
+    enemies = enemies.filter(e => e.health > 0);
+
+    particles.forEach(p => {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+    });
+    particles = particles.filter(p => p.life > 0);
+  }
+
+  function worldToScreen(x, y) {
+    return { x: x - camera.x + w / 2, y: y - camera.y + h / 2 };
+  }
+
+  function drawOcean(time) {
+    ctx.fillStyle = '#05080d';
+    ctx.fillRect(0, 0, w, h);
+    const grid = 64;
+    const ox = ((-camera.x + w / 2) % grid + grid) % grid;
+    const oy = ((-camera.y + h / 2) % grid + grid) % grid;
+    ctx.strokeStyle = 'rgba(65,86,96,.09)';
+    ctx.lineWidth = 1;
+    for (let x = ox; x < w; x += grid) {
+      ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke();
+    }
+    for (let y = oy; y < w; y += grid) {
+      ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke();
+    }
+    ctx.fillStyle = '#091219';
+    ctx.beginPath();
+    ctx.arc(w/2 + lighthouse.x-camera.x, h/2 + lighthouse.y-camera.y, 430, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  function drawIsland(time) {
+    const p = worldToScreen(lighthouse.x, lighthouse.y);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.fillStyle = '#101820';
+    ctx.strokeStyle = '#26343b';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, 18, 250, 175, -.08, 0, Math.PI*2);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#151c21';
+    ctx.beginPath();
+    ctx.ellipse(-15, 8, 210, 140, -.08, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = '#090e13';
+    ctx.fillRect(-34, -78, 68, 78);
+    ctx.fillStyle = '#151a1d';
+    ctx.beginPath(); ctx.moveTo(-46,-78); ctx.lineTo(46,-78); ctx.lineTo(34,-96); ctx.lineTo(-34,-96); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e7a83f';
+    ctx.shadowColor = '#e7a83f';
+    ctx.shadowBlur = 18;
+    ctx.fillRect(-20,-84,40,14);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#26343b';
+    ctx.fillRect(-12,-104,24,8);
+    ctx.fillRect(-4,-122,8,18);
+    ctx.restore();
+
+    const beamAngle = time * .00018;
+    ctx.save();
+    ctx.translate(p.x, p.y - 82);
+    ctx.rotate(beamAngle);
+    const beam = ctx.createLinearGradient(0,0,520,0);
+    beam.addColorStop(0,'rgba(231,168,63,.18)');
+    beam.addColorStop(1,'rgba(231,168,63,0)');
+    ctx.fillStyle = beam;
+    ctx.beginPath(); ctx.moveTo(0,-18); ctx.lineTo(520,-95); ctx.lineTo(520,95); ctx.lineTo(0,18); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPickups(time) {
+    pickups.forEach(p => {
+      const s = worldToScreen(p.x,p.y);
+      const pulse = 1 + Math.sin(p.phase * 3) * .12;
+      ctx.save();
+      ctx.translate(s.x,s.y);
+      ctx.rotate(time*.0005);
+      ctx.scale(pulse,pulse);
+      ctx.fillStyle='rgba(231,168,63,.12)';
+      ctx.fillRect(-16,-16,32,32);
+      ctx.strokeStyle='#e7a83f';
+      ctx.shadowColor='#e7a83f';
+      ctx.shadowBlur=12;
+      ctx.strokeRect(-8,-8,16,16);
+      ctx.restore();
+    });
+  }
+
+  function drawPlayer(time) {
+    const s = worldToScreen(player.x, player.y);
+    ctx.save();
+    ctx.translate(s.x,s.y);
+    ctx.rotate(player.angle);
+    ctx.fillStyle = '#d8dfdc';
+    ctx.beginPath();
+    ctx.arc(0,0,12,0,Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle='#e7a83f';
+    ctx.fillRect(4,-3,18,6);
+    ctx.fillStyle='#05080d';
+    ctx.beginPath(); ctx.arc(4,0,3,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawEnemies(time) {
+    enemies.forEach(e => {
+      const s = worldToScreen(e.x,e.y);
+      const pulse = 1 + Math.sin(e.phase*5)*.08;
+      ctx.save();
+      ctx.translate(s.x,s.y);
+      ctx.scale(pulse,pulse);
+      ctx.fillStyle='rgba(10,14,18,.88)';
+      ctx.strokeStyle='rgba(101,122,128,.55)';
+      ctx.shadowColor='#000';
+      ctx.shadowBlur=18;
+      ctx.beginPath();
+      ctx.ellipse(0,0,e.radius,e.radius*.72,0,0,Math.PI*2);
+      ctx.fill();ctx.stroke();
+      ctx.fillStyle='#bd3d35';
+      ctx.fillRect(-7,-3,3,3);ctx.fillRect(4,-3,3,3);
+      ctx.restore();
+    });
+  }
+
+  function drawFlashlight() {
+    if (!mouse.down || beamCharge <= 0) return;
+    const s = worldToScreen(player.x,player.y);
+    ctx.save();
+    ctx.translate(s.x,s.y);
+    ctx.rotate(player.angle);
+    const g = ctx.createRadialGradient(0,0,15,0,0,350);
+    g.addColorStop(0,'rgba(231,168,63,.22)');
+    g.addColorStop(.55,'rgba(231,168,63,.10)');
+    g.addColorStop(1,'rgba(231,168,63,0)');
+    ctx.fillStyle=g;
+    ctx.beginPath();ctx.moveTo(0,-45);ctx.lineTo(350,-170);ctx.lineTo(350,170);ctx.lineTo(0,45);ctx.closePath();ctx.fill();
+    ctx.restore();
+  }
+
+  function drawParticles() {
+    particles.forEach(p => {
+      const s=worldToScreen(p.x,p.y);
+      ctx.globalAlpha=Math.max(0,p.life);
+      ctx.fillStyle=p.color;
+      ctx.fillRect(s.x,s.y,3,3);
+    });
+    ctx.globalAlpha=1;
+  }
+
+  function drawVignette(time) {
+    const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.18,w/2,h/2,Math.max(w,h)*.68);
+    g.addColorStop(0,'rgba(5,8,13,0)');
+    g.addColorStop(.65,'rgba(5,8,13,.18)');
+    g.addColorStop(1,'rgba(0,0,0,.86)');
+    ctx.fillStyle=g;
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle=`rgba(110,130,137,${.018+Math.sin(time*.001)*.008})`;
+    ctx.fillRect(0,0,w,h);
+  }
+
+  function draw(time) {
+    drawOcean(time);
+    drawIsland(time);
+    drawPickups(time);
+    drawEnemies(time);
+    drawFlashlight();
+    drawPlayer(time);
+    drawParticles();
+    drawVignette(time);
+  }
+
+  function loop(time) {
+    if (!running) return;
+    const dt = Math.min(.033, (time-lastTime)/1000 || 0);
+    lastTime=time;
+    update(dt);
+    draw(time);
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('keydown', e => {
+    keys[e.key.toLowerCase()] = true;
+    if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase())) e.preventDefault();
+  });
+  window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+  window.addEventListener('mousemove', e => { mouse.x=e.clientX;mouse.y=e.clientY;crosshair.style.left=`${e.clientX}px`;crosshair.style.top=`${e.clientY}px`; });
+  window.addEventListener('mousedown', () => mouse.down=true);
+  window.addEventListener('mouseup', () => mouse.down=false);
+  window.addEventListener('blur', () => { keys={};mouse.down=false; });
+  startButton.addEventListener('click', start);
+  restartButton.addEventListener('click', start);
+
+  resize();
+  reset();
+  draw(0);
+})();
