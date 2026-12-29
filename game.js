@@ -535,16 +535,51 @@
 
   function drawAtmosphericFog(horizon, t) {
     ctx.save();
-    ctx.globalAlpha = .12;
-    for (let i = 0; i < 5; i++) {
-      const x = ((i * 310 - t * (10 + i * 2)) % (w + 500)) - 250;
-      const y = horizon + 20 + i * 48;
-      const fog = ctx.createRadialGradient(x, y, 10, x, y, 260);
-      fog.addColorStop(0, '#d6e0de');
-      fog.addColorStop(1, 'rgba(214,224,222,0)');
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < 9; i++) {
+      const span = w + 700;
+      const x = ((i * 211 - t * (18 + i % 4 * 7) + span) % span) - 350;
+      const y = horizon - 20 + i * 31 + Math.sin(t * .45 + i) * 18;
+      const fog = ctx.createRadialGradient(x, y, 12, x, y, 210 + i % 3 * 38);
+      fog.addColorStop(0, 'rgba(181,198,201,.18)');
+      fog.addColorStop(.34, 'rgba(139,158,163,.13)');
+      fog.addColorStop(.72, 'rgba(92,111,117,.07)');
+      fog.addColorStop(1, 'rgba(92,111,117,0)');
       ctx.fillStyle = fog;
-      ctx.fillRect(x - 260, y - 80, 520, 160);
+      ctx.fillRect(x - 260, y - 130, 520, 260);
     }
+    ctx.restore();
+  }
+
+  function drawGameplayFog(time) {
+    const t = time * .001;
+    const lighthouseX = w / 2 + lighthouse.x - camera.x;
+    const lighthouseY = h / 2 + lighthouse.y - camera.y;
+    const density = switchState ? .22 : .34;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < 7; i++) {
+      const span = w + 640;
+      const x = ((i * 277 - t * (13 + i % 4 * 5) + span) % span) - 320;
+      const y = h * (.28 + i * .075) + Math.sin(t * .32 + i * 1.7) * 26;
+      const radius = Math.max(170, Math.min(w, h) * (.28 + i % 3 * .06));
+      const fog = ctx.createRadialGradient(x, y, 10, x, y, radius);
+      fog.addColorStop(0, `rgba(174,190,193,${density})`);
+      fog.addColorStop(.38, `rgba(132,151,156,${density * .62})`);
+      fog.addColorStop(1, 'rgba(91,109,115,0)');
+      ctx.fillStyle = fog;
+      ctx.fillRect(x - radius, y - radius * .55, radius * 2, radius * 1.1);
+    }
+
+    const localFog = ctx.createRadialGradient(lighthouseX, lighthouseY, 70, lighthouseX, lighthouseY, 390);
+    localFog.addColorStop(0, 'rgba(102,123,128,.04)');
+    localFog.addColorStop(.55, `rgba(102,123,128,${density * .45})`);
+    localFog.addColorStop(1, 'rgba(102,123,128,0)');
+    ctx.fillStyle = localFog;
+    ctx.beginPath();
+    ctx.arc(lighthouseX, lighthouseY, 390, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 
@@ -933,6 +968,7 @@
       drawFlashlight();
       drawPlayer(time);
       drawParticles();
+      drawGameplayFog(time);
       drawVignette(time);
     }
   }
