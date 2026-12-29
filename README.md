@@ -38,4 +38,6 @@ The first level cannot be completed until a repair switch has restored the light
 
 The environment includes heavy rain, strong wind streaks, random lightning flashes, and animated ocean swell and chop.
 
+Fog density, storm intensity, power-interruption duration, and shadow approach pressure escalate together as the survival timer advances.
+
 A single slow-moving mysterious shadow figure emerges after the first watch and approaches the lighthouse. Its presence is revealed only at close range, and it drains the keeper's health if it reaches the beacon.

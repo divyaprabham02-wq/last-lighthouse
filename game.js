@@ -54,6 +54,7 @@
   let worldSeed = 1;
   let selectedLevel = 'normal';
   let storm = { flash: 0, nextFlash: 7, rainSeed: 0 };
+  let combinedThreatLevel = 0;
   let levelConfig = {
     easy: { spawnDelay: 6.2, enemySpeed: .78, damage: 12 },
     normal: { spawnDelay: 5.2, enemySpeed: 1, damage: 16 },
@@ -100,6 +101,7 @@
     emergencyPowerRemaining = 0;
     emergencySwitches.forEach(item => { item.activated = false; item.cooldown = 0; });
     storm = { flash: 0, nextFlash: 7 + Math.random() * 9, rainSeed: Math.random() * 1000 };
+    combinedThreatLevel = 0;
     repairSwitches.forEach(repair => repair.repaired = false);
     const spots = [
       { x: -360, y: -210 }, { x: 330, y: -250 }, { x: 390, y: 260 },
@@ -197,6 +199,7 @@
 
   function update(dt) {
     elapsed += dt;
+    combinedThreatLevel = Math.min(1, elapsed / FIRST_LEVEL_DURATION);
     storm.flash = Math.max(0, storm.flash - dt);
     storm.nextFlash -= dt;
     if (storm.nextFlash <= 0) {
@@ -207,7 +210,7 @@
     interactionCooldown = Math.max(0, interactionCooldown - dt);
     if (switchState && elapsed >= powerInterruption.nextAt && !powerInterruption.active) {
       powerInterruption.active = true;
-      powerInterruption.remaining = 4 + Math.random() * 3;
+      powerInterruption.remaining = 4 + combinedThreatLevel * 3 + Math.random() * 3;
       powerInterruption.nextAt = elapsed + 22 + Math.random() * 25;
       showMessage('POWER INTERRUPTION — LIGHTHOUSE DIMMING', 2.4);
     }
@@ -407,7 +410,7 @@
     shadowFigures.forEach((shadowFigure, index) => {
       if (!shadowFigure) return;
       shadowFigure.phase += dt;
-      const survivalPressure = 1 + Math.min(.55, elapsed / 180);
+      const survivalPressure = 1 + Math.min(.55, elapsed / 180) + combinedThreatLevel * .22;
       const movingSpeed = shadowFigure.speed * survivalPressure;
       shadowFigure.nextDirectionChange -= dt;
       if (shadowFigure.nextDirectionChange <= 0) {
@@ -489,7 +492,7 @@
   function drawOcean(time) {
     const ocean = ctx.createLinearGradient(0, 0, 0, h);
     ocean.addColorStop(0, '#07111a');
-    ocean.addColorStop(.55, '#0b1d28');
+    ocean.addColorStop(.55, combinedThreatLevel > .5 ? '#071924' : '#0b1d28');
     ocean.addColorStop(1, '#061016');
     ctx.fillStyle = ocean;
     ctx.fillRect(0, 0, w, h);
@@ -728,11 +731,11 @@
       const t = time * .001;
       ctx.save();
       ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(174,194,199,.18)';
+      ctx.strokeStyle = `rgba(174,194,199,${.18 + combinedThreatLevel * .12})`;
       for (let i = 0; i < 150; i++) {
         const seed = i * 91.73 + storm.rainSeed;
         const x = ((seed - t * 420) % (w + 160) + w + 160) % (w + 160) - 80;
-        const y = ((seed * 1.37 + t * (720 + i % 7 * 38)) % (h + 120)) - 60;
+        const y = ((seed * 1.37 + t * (720 + i % 7 * 38) * (1 + combinedThreatLevel * .35)) % (h + 120)) - 60;
         const slant = 18 + i % 5 * 4;
         ctx.beginPath();
         ctx.moveTo(x, y);
@@ -773,7 +776,8 @@
     const t = time * .001;
     const lighthouseX = w / 2 + lighthouse.x - camera.x;
     const lighthouseY = h / 2 + lighthouse.y - camera.y;
-    const density = switchState ? .22 : .34;
+    const stormDensity = Math.min(.16, combinedThreatLevel * .16);
+    const density = (switchState ? .22 : .34) + stormDensity;
 
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
