@@ -51,7 +51,10 @@
 
   function reset() {
     lighthouse = { x: 0, y: 0 };
-    player = { x: 180, y: 70, radius: 13, angle: 0, speed: 155, invincible: 0 };
+    player = {
+      x: 180, y: 70, radius: 13, angle: 0, speed: 155, invincible: 0,
+      moving: false, facing: 1, walkTime: 0, bob: 0, lean: 0
+    };
     enemies = [];
     pickups = [];
     particles = [];
@@ -77,6 +80,7 @@
     reset();
     running = true;
     document.body.classList.remove('menu-open');
+    document.getElementById('game-shell').classList.add('playing');
     startScreen.classList.add('hidden');
     endScreen.classList.add('hidden');
     crosshair.style.display = 'block';
@@ -87,6 +91,7 @@
   function end(win) {
     running = false;
     document.body.classList.remove('menu-open');
+    document.getElementById('game-shell').classList.remove('playing');
     crosshair.style.display = 'none';
     document.getElementById('end-eyebrow').textContent = win ? 'THE RELIEF SHIP HAS ARRIVED' : 'THE SEA HAS CLAIMED YOU';
     document.getElementById('end-title').innerHTML = win ? 'LIGHT<br><span>RETURNED</span>' : 'LOST<br><span>TO THE DARK</span>';
@@ -138,11 +143,20 @@
     if (keys.s || keys.arrowdown) dy += 1;
     if (keys.a || keys.arrowleft) dx -= 1;
     if (keys.d || keys.arrowright) dx += 1;
-    if (dx || dy) {
+    player.moving = Boolean(dx || dy);
+    if (player.moving) {
       const len = Math.hypot(dx, dy);
       dx /= len; dy /= len;
       player.x += dx * player.speed * dt;
       player.y += dy * player.speed * dt;
+      player.walkTime += dt * 11;
+      player.lean += (dx * .12 - player.lean) * Math.min(1, dt * 9);
+      player.bob += dt * 15;
+      if (Math.abs(dx) > .05) player.facing = dx > 0 ? 1 : -1;
+    } else {
+      player.walkTime += dt * 2;
+      player.lean += (0 - player.lean) * Math.min(1, dt * 10);
+      player.bob += dt * 2;
     }
 
     const worldMouseX = mouse.x + camera.x - w / 2;
@@ -492,17 +506,112 @@
 
   function drawPlayer(time) {
     const s = worldToScreen(player.x, player.y);
+    const stride = player.moving ? Math.sin(player.walkTime) : Math.sin(player.walkTime) * .08;
+    const bob = player.moving ? Math.abs(Math.sin(player.walkTime * 2)) * 2.2 : Math.sin(player.walkTime) * .45;
+    const idleSway = Math.sin(time * .0017) * .025;
+    const angle = player.angle;
+
     ctx.save();
-    ctx.translate(s.x,s.y);
-    ctx.rotate(player.angle);
+    ctx.translate(s.x, s.y + bob);
+    ctx.rotate(Math.sin(angle) * .025 + idleSway);
+
+    ctx.save();
+    ctx.rotate(player.lean);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    ctx.strokeStyle = '#171b1d';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(-5, 9);
+    ctx.lineTo(-6 + stride * 5, 22);
+    ctx.moveTo(5, 9);
+    ctx.lineTo(6 - stride * 5, 22);
+    ctx.stroke();
+
+    ctx.fillStyle = '#242c30';
+    ctx.beginPath();
+    ctx.ellipse(-6 + stride * 5, 23, 7, 3.5, stride * .18, 0, Math.PI * 2);
+    ctx.ellipse(6 - stride * 5, 23, 7, 3.5, -stride * .18, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#d0a85d';
+    ctx.beginPath();
+    ctx.moveTo(-10, -7);
+    ctx.lineTo(-8, 13);
+    ctx.lineTo(8, 13);
+    ctx.lineTo(10, -7);
+    ctx.lineTo(5, -12);
+    ctx.lineTo(-5, -12);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#3d4649';
+    ctx.fillRect(-9, 1, 18, 6);
+    ctx.fillStyle = '#e7a83f';
+    ctx.fillRect(-7, 2, 14, 2);
+
+    ctx.strokeStyle = '#d0a85d';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(-8, -3);
+    ctx.lineTo(-15 - stride * 2, 5);
+    ctx.moveTo(8, -3);
+    ctx.lineTo(15 + stride * 2, 5);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#5f6b6e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-15 - stride * 2, 5);
+    ctx.lineTo(-19 - stride * 2, 10);
+    ctx.moveTo(15 + stride * 2, 5);
+    ctx.lineTo(19 + stride * 2, 10);
+    ctx.stroke();
+
     ctx.fillStyle = '#d8dfdc';
     ctx.beginPath();
-    ctx.arc(0,0,12,0,Math.PI*2);
+    ctx.arc(0, -18, 10, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle='#e7a83f';
-    ctx.fillRect(4,-3,18,6);
-    ctx.fillStyle='#05080d';
-    ctx.beginPath(); ctx.arc(4,0,3,0,Math.PI*2); ctx.fill();
+
+    ctx.fillStyle = '#20272b';
+    ctx.beginPath();
+    ctx.arc(0, -21, 10.5, Math.PI, Math.PI * 2);
+    ctx.lineTo(10, -17);
+    ctx.lineTo(-10, -17);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#e7a83f';
+    ctx.shadowColor = '#e7a83f';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(0, -18, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = '#151a1d';
+    ctx.fillRect(-8, -27, 16, 4);
+    ctx.restore();
+
+    ctx.save();
+    ctx.rotate(angle);
+    ctx.strokeStyle = '#b89a68';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(13, 2);
+    ctx.lineTo(27, 2);
+    ctx.stroke();
+    ctx.fillStyle = '#e7a83f';
+    ctx.fillRect(24, -3, 11, 6);
+    ctx.fillStyle = '#090d10';
+    ctx.fillRect(33, -2, 3, 4);
+    ctx.restore();
+
+    ctx.fillStyle = player.invincible > 0 ? 'rgba(189,61,53,.25)' : 'rgba(231,168,63,.06)';
+    ctx.beginPath();
+    ctx.ellipse(0, 25, player.invincible > 0 ? 17 : 13, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 

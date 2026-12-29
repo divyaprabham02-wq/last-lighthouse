@@ -78,6 +78,14 @@ body.menu-open #crosshair { display: none; }
   display:none;
 }
 
+#game {
+  image-rendering: auto;
+}
+
+#game-shell.playing #game {
+  cursor: none;
+}
+
 #message {
   position:absolute;
   left:50%;
