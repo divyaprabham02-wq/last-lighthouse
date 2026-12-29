@@ -29,6 +29,8 @@
   const hudLevel = document.getElementById('hud-level');
   const hudTime = document.getElementById('hud-time');
   const hudScore = document.getElementById('hud-score');
+  const hudHealthValue = document.getElementById('hud-health-value');
+  const hudEnergyValue = document.getElementById('hud-energy-value');
 
   let w = 0, h = 0, dpr = 1, running = false, lastTime = 0;
   let keys = {}, mouse = { x: 0, y: 0, down: false };
@@ -61,7 +63,8 @@
   let camera = { x: 0, y: 0 };
   let spawnTimer = 0, nextPickupId = 0;
   let worldSeed = 1;
-  let selectedLevel = 'normal';
+  let selectedLevel = 'easy';
+  let unlockedLevel = 1;
   let storm = { flash: 0, nextFlash: 7, rainSeed: 0 };
   let combinedThreatLevel = 0;
   let hazardsActive = true;
@@ -76,10 +79,17 @@
   let controlSequence = [];
   const requiredControlSequence = ['A', 'C', 'B'];
   let levelConfig = {
-    easy: { spawnDelay: 6.2, enemySpeed: .78, damage: 12 },
-    normal: { spawnDelay: 5.2, enemySpeed: 1, damage: 16 },
-    hard: { spawnDelay: 3.4, enemySpeed: 1.28, damage: 22 }
+    easy: { label: 'FIRST WATCH', spawnDelay: 6.2, enemySpeed: .78, damage: 12, stormDuration: 90, sunriseDuration: 45 },
+    normal: { label: 'BLACK SEA', spawnDelay: 5.2, enemySpeed: 1, damage: 16, stormDuration: 120, sunriseDuration: 75 },
+    hard: { label: 'NO LIGHT', spawnDelay: 3.4, enemySpeed: 1.28, damage: 22, stormDuration: 135, sunriseDuration: 90 },
+    nightmare: { label: 'DEEP CURRENT', spawnDelay: 2.6, enemySpeed: 1.55, damage: 26, stormDuration: 150, sunriseDuration: 105 },
+    final: { label: 'THE LAST DAWN', spawnDelay: 1.9, enemySpeed: 1.82, damage: 30, stormDuration: 165, sunriseDuration: 120 }
   };
+
+  const levelOrder = ['easy', 'normal', 'hard', 'nightmare', 'final'];
+  try {
+    unlockedLevel = Math.max(1, Math.min(5, Number(localStorage.getItem('last-lighthouse-unlocked')) || 1));
+  } catch (_) {}
 
   document.body.classList.add('menu-open');
 
@@ -157,6 +167,13 @@
     document.body.classList.remove('menu-open');
     document.getElementById('game-shell').classList.remove('playing');
     crosshair.style.display = 'none';
+    if (win) {
+      const levelIndex = levelOrder.indexOf(selectedLevel);
+      if (levelIndex + 1 < levelOrder.length) {
+        unlockedLevel = Math.max(unlockedLevel, levelIndex + 2);
+        try { localStorage.setItem('last-lighthouse-unlocked', String(unlockedLevel)); } catch (_) {}
+      }
+    }
     if (win) {
       victoryScreen.classList.remove('hidden');
       gameoverScreen.classList.add('hidden');
@@ -268,21 +285,21 @@
     healthFill.style.width = `${Math.max(0, health)}%`;
     lightFill.style.width = `${Math.max(0, beamCharge)}%`;
     lightFill.style.background = beamOverheated ? '#bd3d35' : '';
-    hudLevel.textContent = String(
-      selectedLevel === 'easy' ? 1 : selectedLevel === 'normal' ? 2 : 3
-    ).padStart(2, '0');
+    hudHealthValue.textContent = String(Math.max(0, Math.ceil(health)));
+    hudEnergyValue.textContent = String(Math.max(0, Math.ceil(beamCharge)));
+    hudLevel.textContent = String(levelOrder.indexOf(selectedLevel) + 1).padStart(2, '0');
     hudTime.textContent = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(Math.floor(elapsed % 60)).padStart(2, '0')}`;
     hudScore.textContent = String(Math.floor(playerScore)).padStart(6, '0');
     fuelCount.textContent = `${fuel} / 3 FUEL CELLS`;
     fuelIcons.forEach((el, i) => el.classList.toggle('filled', i < fuel));
     objective.textContent = sunrisePhase
-      ? `HOLD THE BEAM UNTIL SUNRISE — ${Math.max(0, Math.ceil(SUNRISE_DURATION - sunriseProgress))}s`
+      ? `HOLD THE BEAM UNTIL SUNRISE — ${Math.max(0, Math.ceil(levelConfig[selectedLevel].sunriseDuration - sunriseProgress))}s`
       : controlSequence.length < requiredControlSequence.length
       ? `CONTROL SEQUENCE ${controlSequence.length + 1}/3 — NEXT: ${requiredControlSequence[controlSequence.length]}`
       : powerInterruption.active
       ? `REPAIR REQUIRED — ${Math.max(0, Math.ceil(powerInterruption.remaining))}s`
       : switchState
-      ? `${repairCompleted ? 'POWER STABLE' : 'REPAIR REQUIRED'} · STORM ${Math.max(0, Math.ceil(STORM_CHALLENGE_DURATION - beamSurvivalTime))}s`
+      ? `${repairCompleted ? 'POWER STABLE' : 'REPAIR REQUIRED'} · STORM ${Math.max(0, Math.ceil(levelConfig[selectedLevel].stormDuration - beamSurvivalTime))}s`
       : 'ACTIVATE THE LIGHTHOUSE SWITCH';
   }
 
@@ -381,6 +398,18 @@
       dx /= len; dy /= len;
       player.x += dx * player.speed * dt;
       player.y += dy * player.speed * dt;
+
+      const worldLimit = 430;
+      player.x = Math.max(-worldLimit, Math.min(worldLimit, player.x));
+      player.y = Math.max(-worldLimit, Math.min(worldLimit, player.y));
+      const lighthouseDistance = distance(player, lighthouse);
+      if (lighthouseDistance < 55) {
+        const pushAngle = lighthouseDistance > 0
+          ? Math.atan2(player.y - lighthouse.y, player.x - lighthouse.x)
+          : 0;
+        player.x = lighthouse.x + Math.cos(pushAngle) * 55;
+        player.y = lighthouse.y + Math.sin(pushAngle) * 55;
+      }
       player.walkTime += dt * 11;
       player.lean += (dx * .12 - player.lean) * Math.min(1, dt * 9);
       player.bob += dt * 15;
@@ -425,9 +454,11 @@
     const controlSequenceComplete = controlSequence.length === requiredControlSequence.length;
     const lighthousePowerStable = switchState && !powerInterruption.active && repairCompleted
       && controlSequenceComplete && beamCharge > 0;
+    const stormDuration = levelConfig[selectedLevel].stormDuration;
+    const sunriseDuration = levelConfig[selectedLevel].sunriseDuration;
     if (hazardsActive && lighthousePowerStable && flashlight) {
       beamSurvivalTime += dt;
-      if (beamSurvivalTime >= STORM_CHALLENGE_DURATION && !sunrisePhase) {
+      if (beamSurvivalTime >= stormDuration && !sunrisePhase) {
         sunrisePhase = true;
         sunriseProgress = 0;
         showMessage('STORM ENDED — HOLD THE RESTORED BEAM UNTIL SUNRISE', 3);
@@ -440,7 +471,7 @@
         && !powerInterruption.active && beamCharge > 0 && flashlight;
       if (sunrisePowerStable) {
         sunriseProgress += dt;
-        if (sunriseProgress >= SUNRISE_DURATION) {
+        if (sunriseProgress >= sunriseDuration) {
           playerScore += 1000;
           end(true);
         }
@@ -1503,9 +1534,21 @@
   document.querySelectorAll('[data-back]').forEach(button => button.addEventListener('click', showMainMenu));
   document.querySelectorAll('[data-level]').forEach(button => {
     button.addEventListener('click', () => {
+      const levelIndex = levelOrder.indexOf(button.dataset.level);
+      if (levelIndex + 1 > unlockedLevel) {
+        showMessage('COMPLETE THE PREVIOUS LEVEL TO UNLOCK');
+        return;
+      }
       selectedLevel = button.dataset.level;
       document.querySelectorAll('[data-level]').forEach(card => card.classList.toggle('selected', card === button));
+      phaseLabel.textContent = `NIGHT ${String(levelIndex + 1).padStart(2, '0')} — ${levelConfig[selectedLevel].label}`;
     });
+  });
+
+  document.querySelectorAll('[data-level]').forEach((button, index) => {
+    const locked = index + 1 > unlockedLevel;
+    button.classList.toggle('locked', locked);
+    button.setAttribute('aria-disabled', String(locked));
   });
 
   function showMenuPanel(panel) {
